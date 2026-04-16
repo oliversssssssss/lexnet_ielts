@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@lexnet/shared-types": [
+        "packages/shared-types/src/index.ts"
+      ],
+      "@lexnet/shared-types/*": [
+        "packages/shared-types/src/*"
+      ],
+      "@lexnet/prompts": [
+        "packages/prompts/src/index.ts"
+      ],
+      "@lexnet/prompts/*": [
+        "packages/prompts/src/*"
+      ]
+    }
+  }
+}

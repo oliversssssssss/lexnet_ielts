@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String     @id @default(cuid())
+  email       String     @unique
+  displayName String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  userWords   UserWord[]
+
+  @@index([createdAt])
+}
+
+model Lexeme {
+  id                String         @id @default(cuid())
+  lemma             String
+  normalizedLemma   String
+  language          String         @default("en")
+  partOfSpeech      String?
+  cefrLevel         String?
+  notes             String?
+  exampleSentence   String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  userWords         UserWord[]
+  outgoingRelations WordRelation[] @relation("SourceLexeme")
+  incomingRelations WordRelation[] @relation("TargetLexeme")
+
+  @@unique([normalizedLemma, language])
+  @@index([lemma])
+  @@index([normalizedLemma])
+}
+
+model UserWord {
+  id                    String    @id @default(cuid())
+  userId                String
+  lexemeId              String
+  familiarity           Int       @default(1)
+  statusNote            String?
+  lastReviewedAt        DateTime?
+  enrichmentStatus      String?
+  enrichmentJobId       String?
+  enrichmentTaskName    String?
+  enrichmentSchemaName  String?
+  enrichmentRequestedAt DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lexeme                Lexeme    @relation(fields: [lexemeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lexemeId])
+  @@index([userId, familiarity])
+  @@index([userId, updatedAt])
+  @@index([lexemeId])
+  @@index([enrichmentStatus])
+}
+
+model WordRelation {
+  id             String   @id @default(cuid())
+  sourceLexemeId String
+  targetLexemeId String
+  relationType   String
+  note           String?
+  createdAt      DateTime @default(now())
+  sourceLexeme   Lexeme   @relation("SourceLexeme", fields: [sourceLexemeId], references: [id], onDelete: Cascade)
+  targetLexeme   Lexeme   @relation("TargetLexeme", fields: [targetLexemeId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceLexemeId, targetLexemeId, relationType])
+  @@index([relationType])
+  @@index([sourceLexemeId])
+  @@index([targetLexemeId])
+}
