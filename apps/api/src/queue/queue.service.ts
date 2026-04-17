@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { AiService } from '../ai/ai.service';
 import type { EnrichWordQueuedResult, EnrichWordTaskPayload } from '../ai/ai.types';
-import { ENRICH_WORD_PROMPT_VERSION, ENRICH_WORD_SCHEMA_NAME } from '@lexnet/prompts';
+import {
+  ENRICH_WORD_PROMPT_VERSION,
+  ENRICH_WORD_SCHEMA_NAME,
+  ENRICH_WORD_TASK_NAME
+} from '../ai/enrich-word.constants';
 
 @Injectable()
 export class QueueService {
@@ -16,7 +20,7 @@ export class QueueService {
         status: 'queued-placeholder',
         jobId,
         queueName: 'word-enrichment',
-        taskName: 'enrich-word',
+        taskName: ENRICH_WORD_TASK_NAME,
         promptVersion: ENRICH_WORD_PROMPT_VERSION,
         schemaName: ENRICH_WORD_SCHEMA_NAME,
         responseMode: 'json-only',

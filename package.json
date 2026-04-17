@@ -16,8 +16,12 @@
     "dev:api": "npm --workspace @lexnet/api run start:dev",
     "build:web": "npm --workspace @lexnet/web run build",
     "build:api": "npm --workspace @lexnet/api run build",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
     "prisma:generate": "prisma generate --schema prisma/schema.prisma",
     "prisma:format": "prisma format --schema prisma/schema.prisma",
+    "prisma:migrate": "npm run prisma:migrate:dev",
     "prisma:migrate:dev": "prisma migrate dev --schema prisma/schema.prisma",
     "prisma:db:push": "prisma db push --schema prisma/schema.prisma",
     "prisma:seed": "node --env-file=.env prisma/seed.mjs"

@@ -2,7 +2,15 @@
 
 LexNet IELTS is a desktop-first web application for IELTS preparation, built around a personal English knowledge network and an AI-assisted review workflow.
 
-This repository is currently in **Phase 1A: monorepo scaffold initialization**. The goal of the current phase is to provide a clean, runnable foundation for continued development without implementing business workflows ahead of schedule.
+This repository is currently in **Phase 1D: local real-run verification for the words vertical slice**.
+
+The current repository status is:
+
+- monorepo structure is in place
+- Prisma schema, migration baseline, and seed path are prepared
+- Nest API and Next web app both build successfully
+- the active feature boundary is the `words` vertical slice only
+- local PostgreSQL startup is documented and file-backed through `docker-compose.yml`
 
 ## Stack
 
@@ -16,22 +24,40 @@ This repository is currently in **Phase 1A: monorepo scaffold initialization**. 
 
 ```text
 apps/
-  api/               NestJS + Fastify API scaffold
-  web/               Next.js app router scaffold
+  api/               NestJS + Fastify API for the words slice
+  web/               Next.js app-router UI for the words slice
 packages/
   prompts/           Centralized AI prompt templates
   shared-types/      Shared DTO/type definitions
 prisma/
-  schema.prisma      Initial database schema
+  schema.prisma      Active database schema
+  migrations/        Baseline migration files
 docs/
-  phase-1a.md        Current phase record
+  codex-reports/     Per-round implementation reports
 ```
 
 ## Monorepo Strategy
 
 The project uses **npm workspaces** to keep the setup minimal and stable while still allowing separate apps and shared packages.
 
-## Getting Started
+## Current Scope
+
+Supported in the current phase:
+
+- words create / list / detail / profile update / delete
+- Prisma schema, migration baseline, and seed path
+- local PostgreSQL startup through Docker Compose
+- mock current-user flow for single-user local development
+- enrich-word placeholder structure without real AI calls
+
+Not included yet:
+
+- readings / writings / speakings / review
+- full authentication
+- real Redis / BullMQ workers
+- real external AI integration
+
+## Local Setup
 
 1. Install dependencies:
 
@@ -39,27 +65,104 @@ The project uses **npm workspaces** to keep the setup minimal and stable while s
    npm install
    ```
 
-2. Copy `.env.example` into `.env` and adjust local values if needed.
+2. Copy `.env.example` to `.env`.
 
-3. Generate Prisma client:
+3. Start PostgreSQL.
+
+   Preferred local path:
+
+   ```bash
+   npm run db:up
+   ```
+
+   This uses `docker-compose.yml` and starts a single PostgreSQL 16 container for local development.
+
+   If your machine already has PostgreSQL on port `5432`, update `.env` first:
+
+   - set `POSTGRES_PORT` to a free local port
+   - update `DATABASE_URL` to match the port and credentials you actually want to use
+
+4. Generate Prisma client:
 
    ```bash
    npm run prisma:generate
    ```
 
-4. Start the web app:
+5. Apply local development migrations:
 
    ```bash
-   npm run dev:web
+   npm run prisma:migrate
    ```
 
-5. Start the API:
+6. Seed the mock owner user:
+
+   ```bash
+   npm run prisma:seed
+   ```
+
+7. Start the API:
 
    ```bash
    npm run dev:api
    ```
 
-## Current Scope Boundary
+8. Start the web app:
 
-- Included: repository structure, app scaffolds, shared packages, initial Prisma models, and project documentation.
-- Excluded for this phase: auth flow, IELTS business features, AI pipelines, review logic, and production infrastructure.
+   ```bash
+   npm run dev:web
+   ```
+
+Default local addresses:
+
+- Web: `http://localhost:3000`
+- API: `http://localhost:3001/api`
+- API health: `http://localhost:3001/api/health`
+
+If API startup fails with Prisma authentication errors, the most common causes are:
+
+- `.env` still contains default credentials that do not match your local PostgreSQL instance
+- a different PostgreSQL server is already running on `localhost:5432`
+- Docker Compose is not installed, so `npm run db:up` cannot start the local container
+
+## Prisma Commands
+
+- `npm run prisma:generate`
+  Use after schema changes to refresh Prisma Client.
+- `npm run prisma:migrate`
+  Use for the real local development migration flow.
+- `npm run prisma:db:push`
+  Use only for quick prototyping when you do not need a formal migration step.
+- `npm run prisma:seed`
+  Seeds the fixed local mock owner user.
+
+## Words Smoke Test
+
+Once PostgreSQL, API, and Web are running:
+
+1. Open `http://localhost:3000/words`
+2. Open `http://localhost:3000/words/new`
+3. Create a word such as:
+   - lemma: `abandon`
+   - familiarity: `2`
+   - request enrichment: checked
+4. Verify redirect to `/words/[wordId]`
+5. Update the profile note or familiarity on the detail page
+6. Return to `/words` and confirm the item appears in list results
+7. Use search, familiarity filter, sorting, and pagination on `/words`
+8. Delete the word from the detail page and confirm it disappears from the list
+
+Minimal API smoke endpoints:
+
+```bash
+curl http://localhost:3001/api/health
+```
+
+```bash
+curl "http://localhost:3001/api/words?page=1&pageSize=5&sort=latest"
+```
+
+```bash
+curl -X POST http://localhost:3001/api/words ^
+  -H "Content-Type: application/json" ^
+  -d "{\"lemma\":\"abandon\",\"familiarity\":2,\"requestEnrichment\":true}"
+```

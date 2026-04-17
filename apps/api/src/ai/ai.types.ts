@@ -1,5 +1,5 @@
-import type { BuildEnrichWordPromptInput } from '@lexnet/prompts';
 import type { QueuedPlaceholderWordEnrichmentState } from '@lexnet/shared-types';
+import type { buildEnrichWordPromptPreview } from './enrich-word.constants';
 
 export type EnrichWordTaskPayload = {
   lexemeId: string;
@@ -15,7 +15,7 @@ export type EnrichWordTaskDraft = {
   schemaName: 'lexnet.enrich-word.response.v1';
   responseMode: 'json-only';
   validationStatus: 'reserved';
-  prompt: ReturnType<typeof import('@lexnet/prompts').buildEnrichWordPrompt>;
+  prompt: ReturnType<typeof buildEnrichWordPromptPreview>;
   validation: {
     provider: 'json-schema';
     schemaName: 'lexnet.enrich-word.response.v1';
@@ -29,10 +29,10 @@ export type EnrichWordTaskDraft = {
   payload: EnrichWordTaskPayload;
 };
 
-export type EnrichWordTaskBlueprintInput = BuildEnrichWordPromptInput &
-  EnrichWordTaskPayload & {
-    requestedAt: string;
-  };
+export type EnrichWordTaskBlueprintInput = EnrichWordTaskPayload & {
+  requestedAt: string;
+  cefrLevel?: string;
+};
 
 export type EnrichWordQueuedResult = {
   publicState: QueuedPlaceholderWordEnrichmentState;

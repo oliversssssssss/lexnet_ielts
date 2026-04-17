@@ -1,6 +1,8 @@
-import { WORD_FAMILIARITY_LEVELS, type UpdateWordProfileInput } from '@lexnet/shared-types';
+import type { UpdateWordProfileInput } from '@lexnet/shared-types';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+
+const WORD_FAMILIARITY_LEVELS = [1, 2, 3, 4] as const;
 
 const normalizeNullableString = ({ value }: { value: unknown }) => {
   if (value === null) {

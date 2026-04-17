@@ -1,21 +1,22 @@
 import { Injectable } from '@nestjs/common';
+import type { EnrichWordTaskBlueprintInput, EnrichWordTaskDraft } from './ai.types';
 import {
   ENRICH_WORD_PROMPT_VERSION,
   ENRICH_WORD_SCHEMA_NAME,
-  buildEnrichWordPrompt
-} from '@lexnet/prompts';
-import type { EnrichWordTaskBlueprintInput, EnrichWordTaskDraft } from './ai.types';
+  ENRICH_WORD_TASK_NAME,
+  buildEnrichWordPromptPreview
+} from './enrich-word.constants';
 
 @Injectable()
 export class AiService {
   createEnrichWordDraft(input: EnrichWordTaskBlueprintInput): EnrichWordTaskDraft {
     return {
-      taskName: 'enrich-word',
+      taskName: ENRICH_WORD_TASK_NAME,
       promptVersion: ENRICH_WORD_PROMPT_VERSION,
       schemaName: ENRICH_WORD_SCHEMA_NAME,
       responseMode: 'json-only',
       validationStatus: 'reserved',
-      prompt: buildEnrichWordPrompt({
+      prompt: buildEnrichWordPromptPreview({
         lemma: input.lemma,
         language: input.language,
         partOfSpeech: input.partOfSpeech ?? undefined,

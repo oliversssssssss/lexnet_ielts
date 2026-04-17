@@ -16,40 +16,53 @@ type ApiRequestOptions = RequestInit & {
   json?: unknown;
 };
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001/api';
+const DEFAULT_API_BASE_URL = 'http://localhost:3001/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE_URL;
 
 export async function apiClient<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const url = new URL(path, `${API_BASE_URL}/`);
 
-  if (options.query) {
-    for (const [key, value] of Object.entries(options.query)) {
-      if (value !== undefined && value !== null && value !== '') {
-        url.searchParams.set(key, String(value));
+  try {
+    if (options.query) {
+      for (const [key, value] of Object.entries(options.query)) {
+        if (value !== undefined && value !== null && value !== '') {
+          url.searchParams.set(key, String(value));
+        }
       }
     }
+
+    const response = await fetch(url.toString(), {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers ?? {})
+      },
+      body: options.json === undefined ? options.body : JSON.stringify(options.json),
+      cache: 'no-store'
+    });
+
+    const contentType = response.headers.get('content-type') ?? '';
+    const payload = contentType.includes('application/json') ? await response.json() : await response.text();
+
+    if (!response.ok) {
+      const errorResponse = typeof payload === 'object' && payload !== null ? (payload as ApiErrorResponse) : undefined;
+      const message = errorResponse?.message ?? response.statusText;
+
+      throw new ApiError(message || 'API request failed', response.status, errorResponse);
+    }
+
+    return payload as T;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+
+    const baseUrlSource = process.env.NEXT_PUBLIC_API_BASE_URL ? 'NEXT_PUBLIC_API_BASE_URL' : 'fallback default';
+    throw new ApiError(
+      `Unable to reach API at ${API_BASE_URL}. Check that the API is running and ${baseUrlSource} is set correctly.`,
+      0
+    );
   }
-
-  const response = await fetch(url.toString(), {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers ?? {})
-    },
-    body: options.json === undefined ? options.body : JSON.stringify(options.json),
-    cache: 'no-store'
-  });
-
-  const contentType = response.headers.get('content-type') ?? '';
-  const payload = contentType.includes('application/json') ? await response.json() : await response.text();
-
-  if (!response.ok) {
-    const errorResponse = typeof payload === 'object' && payload !== null ? (payload as ApiErrorResponse) : undefined;
-    const message = errorResponse?.message ?? response.statusText;
-
-    throw new ApiError(message || 'API request failed', response.status, errorResponse);
-  }
-
-  return payload as T;
 }
 
 export function getApiErrorMessage(error: unknown, fallback = 'Request failed') {

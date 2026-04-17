@@ -1,6 +1,8 @@
-import { WORD_FAMILIARITY_LEVELS, type CreateWordInput } from '@lexnet/shared-types';
+import type { CreateWordInput } from '@lexnet/shared-types';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+
+const WORD_FAMILIARITY_LEVELS = [1, 2, 3, 4] as const;
 
 const trimOrUndefined = ({ value }: { value: unknown }) => {
   if (typeof value !== 'string') {
