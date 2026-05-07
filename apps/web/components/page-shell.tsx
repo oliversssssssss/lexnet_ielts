@@ -3,9 +3,11 @@ import type { ReactNode } from 'react';
 
 const navigation = [
   { href: '/', label: 'Dashboard' },
-  { href: '/login', label: 'Login' },
+  { href: '/review', label: 'Review' },
   { href: '/words', label: 'Words' },
-  { href: '/words/new', label: 'New Word' }
+  { href: '/readings', label: 'Readings' },
+  { href: '/writings', label: 'Writings' },
+  { href: '/speakings', label: 'Speakings' }
 ];
 
 type PageShellProps = {

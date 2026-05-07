@@ -42,6 +42,14 @@ npm run dev:web    # Terminal 2 — Web on :3000
 | Words List | http://localhost:3000/words |
 | New Word | http://localhost:3000/words/new |
 | AI Enrich | POST http://localhost:3001/api/ai/enrich-word |
+| Readings List | http://localhost:3000/readings |
+| New Reading | http://localhost:3000/readings/new |
+| Writings List | http://localhost:3000/writings |
+| New Writing | http://localhost:3000/writings/new |
+| Speakings List | http://localhost:3000/speakings |
+| New Speaking | http://localhost:3000/speakings/new |
+| Review | http://localhost:3000/review |
+| API Stats | GET http://localhost:3001/api/stats |
 
 ## Database
 

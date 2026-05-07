@@ -10,7 +10,7 @@ Deliver a **single-user usable IELTS MVP** that covers words, readings, writings
 - **Remote:** `origin` = `https://github.com/oliversssssssss/lexnet_ielts.git`
 - **GH CLI:** Not installed
 - **Base commit:** `db128a1` (phase-1d)
-- **Current state:** Words CRUD working, no tests, AI placeholder only, no other modules
+- **Current state:** Words + Readings + Writings + Speakings + Review + Dashboard all implemented, AI provider wired, all typechecks and builds pass. Ready for local verification.
 
 ## MVP Scope
 
@@ -35,12 +35,12 @@ Deliver a **single-user usable IELTS MVP** that covers words, readings, writings
 
 ## Phase Plan
 
-| Phase | Goal |
-|---|---|
-| A | Status scan, CLAUDE.md, worklogs, README update |
-| B | Stabilize words flow, fix blockers |
-| C | Readings module MVP (upload, report, word matching) |
-| D | Writings module MVP (input, AI analysis, report) |
-| E | Speakings module MVP (transcript, scoring, report) |
-| F | Review + Dashboard MVP |
-| G | Stability, typecheck, build, bug fixes, push |
+| Phase | Goal | Status |
+|---|---|---|
+| A | Status scan, CLAUDE.md, worklogs, README update | DONE |
+| B | Stabilize words flow, fix blockers | DONE |
+| C | Readings module MVP (upload, report, word matching) | DONE |
+| D | Writings module MVP (input, AI analysis, report) | DONE |
+| E | Speakings module MVP (transcript, scoring, report) | DONE |
+| F | Review + Dashboard MVP | DONE |
+| G | Stability, typecheck, build, bug fixes, push | IN PROGRESS |

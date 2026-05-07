@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git checkout *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(npm install *)",
+      "Bash(docker --version)",
+      "Bash(\"/c/Program Files/Docker/Docker/resources/bin/docker.exe\" --version)",
+      "Bash(\"/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe\" --version)",
+      "Bash(psql --version)",
+      "Bash(netstat -ano)",
+      "Bash(tasklist)",
+      "Bash(wmic process *)",
+      "Bash(npm --version)",
+      "Bash(npm run *)",
+      "Bash(docker info *)",
+      "Bash(npx prisma *)",
+      "Bash(mkdir -p \"D:\\\\桌面\\\\lexnet_ielts\\\\apps\\\\web\\\\app\\\\writings\\\\[writingId]\")",
+      "Bash(mkdir -p \"D:\\\\桌面\\\\lexnet_ielts\\\\apps\\\\web\\\\app\\\\speakings\\\\[speakingId]\")"
+    ]
+  }
+}

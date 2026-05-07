@@ -57,3 +57,59 @@ npm run build
 ```
 
 ### Status: COMPLETED
+
+## Phase C: Readings Module MVP
+
+**Started:** 2026-05-07 | **Completed:** 2026-05-07
+
+### Actions
+- Added `ReadingSession` model to Prisma schema
+- Created `ReadingsModule` with full CRUD (Controller → Service → Module)
+- Added `POST /readings/:id/match-words` — word matching against user lexnet
+- Added shared types for readings in `@lexnet/shared-types`
+- Created web pages: `/readings` (list), `/readings/new` (form), `/readings/[readingId]` (detail)
+- Created Prisma migration `20260507000200_add_session_models`
+
+### Status: COMPLETED
+
+## Phase D: Writings Module MVP
+
+**Started:** 2026-05-07 | **Completed:** 2026-05-07
+
+### Actions
+- Added `WritingSession` model to Prisma schema
+- Created `WritingsModule` with full CRUD
+- Added `POST /writings/:id/analyze` — AI writing analysis endpoint
+- Added shared types for writings in `@lexnet/shared-types`
+- Created web pages: `/writings` (list), `/writings/new` (form), `/writings/[writingId]` (detail)
+
+### Status: COMPLETED
+
+## Phase E: Speakings Module MVP
+
+**Started:** 2026-05-07 | **Completed:** 2026-05-07
+
+### Actions
+- Added `SpeakingSession` model to Prisma schema
+- Created `SpeakingsModule` with full CRUD
+- Added `POST /speakings/:id/score` — AI speaking scoring endpoint
+- Added shared types for speakings in `@lexnet/shared-types`
+- Created web pages: `/speakings` (list), `/speakings/new` (form), `/speakings/[speakingId]` (detail)
+
+### Status: COMPLETED
+
+## Phase F: Review Engine + Dashboard MVP
+
+**Started:** 2026-05-07 | **Completed:** 2026-05-07
+
+### Actions
+- Created `ReviewModule` with rule-driven task generation
+- Review intervals: familiarity 1→1d, 2→3d, 3→7d, 4→14d
+- Endpoints: `GET /review/tasks`, `POST /review/tasks/:wordId/complete`
+- Added `GET /api/stats` — dashboard statistics endpoint
+- Rewrote Dashboard (`/`) with real stats cards and links
+- Created `/review` page with priority-colored task list
+- Updated PageShell navigation with all modules
+- 17 routes build successfully; all typechecks pass
+
+### Status: COMPLETED

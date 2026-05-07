@@ -19,6 +19,9 @@
 ## Resolved
 
 - ~~No real LLM API key~~ — LLM provider gracefully degrades with clear error message
+- ~~Missing modules~~ — Readings, Writings, Speakings, Review all implemented
+- ~~No dashboard~~ — Dashboard with real stats on `/`
+- ~~No AI analysis endpoints~~ — Writings analyze + Speakings score endpoints added
 
 ## Future Considerations
 
