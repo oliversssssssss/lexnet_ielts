@@ -25,8 +25,8 @@
 - [x] Full typecheck passes
 - [x] API build passes
 - [x] Web build passes
-- [ ] Git history clean with meaningful commits
-- [ ] Branch pushed to GitHub
+- [x] Git history clean with meaningful commits
+- [x] Branch pushed to GitHub
 
 ## Pre-Release Manual Verification
 

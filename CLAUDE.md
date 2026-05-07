@@ -78,20 +78,24 @@ Default URLs: Web `http://localhost:3000`, API `http://localhost:3001/api`, Heal
 ## Current Scope Boundaries
 
 ### Implemented
-- Words CRUD (create/list/detail/update/delete)
-- Prisma schema with migration baseline
+- Words CRUD with AI enrich via real LLM provider
+- Readings module — text input, word matching against lexnet, coverage report
+- Writings module — text input, AI analysis endpoint, report page
+- Speakings module — transcript input, AI scoring endpoint, report page
+- Review engine — rule-driven task generation (familiarity-based intervals), review page
+- Dashboard — stats overview on `/` with word counts, familiarity breakdown, session links
+- AI provider abstraction (OpenAI-compatible) with graceful fallback
+- Prisma schema with migrations for all models
 - Mock single-user flow (local-owner)
-- Enrich-word placeholder (no real AI yet)
-- Basic page shell and navigation
+- Full navigation shell with all modules
 
 ### Not yet implemented
-- Readings / Writings / Speakings modules
-- Review engine and tasks
-- Dashboard statistics
-- Real AI provider integration
-- Real authentication
-- Redis / BullMQ workers
-- Tests
+- Image/PDF upload and OCR text extraction for readings
+- Real authentication (currently hardcoded mock owner)
+- Redis / BullMQ workers (queue declared but not active)
+- Tests (no framework configured yet)
+- Multi-user support
+- Audio recording for speakings
 
 ## Development Rules
 

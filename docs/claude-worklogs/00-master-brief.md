@@ -43,4 +43,4 @@ Deliver a **single-user usable IELTS MVP** that covers words, readings, writings
 | D | Writings module MVP (input, AI analysis, report) | DONE |
 | E | Speakings module MVP (transcript, scoring, report) | DONE |
 | F | Review + Dashboard MVP | DONE |
-| G | Stability, typecheck, build, bug fixes, push | IN PROGRESS |
+| G | Stability, typecheck, build, bug fixes, push | DONE |
