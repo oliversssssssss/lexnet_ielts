@@ -5,7 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { FamiliarityBadge } from './familiarity-badge';
-import { useDeleteWordMutation, useUpdateWordProfileMutation, useWordQuery } from '../../lib/api/words';
+import {
+  useDeleteWordMutation,
+  useUpdateWordProfileMutation,
+  useWordQuery
+} from '../../lib/api/words';
+import { enrichWord } from '../../lib/api/words';
 import { getApiErrorMessage } from '../../lib/api/client';
 
 const familiarityOptions: Array<{ value: WordFamiliarityLevel; label: string }> = [
@@ -27,6 +32,8 @@ export function WordDetailClient({ wordId }: WordDetailClientProps) {
   const [familiarity, setFamiliarity] = useState<WordFamiliarityLevel>(1);
   const [statusNote, setStatusNote] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [enriching, setEnriching] = useState(false);
+  const [enrichError, setEnrichError] = useState<string | null>(null);
 
   useEffect(() => {
     if (data) {
@@ -60,6 +67,24 @@ export function WordDetailClient({ wordId }: WordDetailClientProps) {
   }
 
   const renderedWord = updateMutation.data ?? data;
+
+  const handleEnrich = async () => {
+    setEnriching(true);
+    setEnrichError(null);
+    try {
+      await enrichWord({
+        lemma: renderedWord.lemma,
+        language: renderedWord.language,
+        partOfSpeech: renderedWord.partOfSpeech ?? undefined,
+        notes: renderedWord.notes ?? undefined
+      });
+      await refetch();
+    } catch (err) {
+      setEnrichError(getApiErrorMessage(err, 'Enrichment failed'));
+    } finally {
+      setEnriching(false);
+    }
+  };
 
   return (
     <section className="space-y-6">
@@ -194,21 +219,97 @@ export function WordDetailClient({ wordId }: WordDetailClientProps) {
         </div>
 
         <div className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-card">
-          <h3 className="text-lg font-semibold text-ink">Enrich task</h3>
-          <p className="mt-3 text-sm leading-6 text-[var(--muted)]">Current status: {renderedWord.enrichment.status}</p>
-          {renderedWord.enrichment.status === 'queued-placeholder' ? (
-            <>
-              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Task name: {renderedWord.enrichment.taskName}</p>
-              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Schema: {renderedWord.enrichment.schemaName}</p>
-              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Queue: {renderedWord.enrichment.queueName}</p>
-              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Requested: {new Date(renderedWord.enrichment.requestedAt).toLocaleString()}</p>
-            </>
+          <h3 className="text-lg font-semibold text-ink">AI Enrichment</h3>
+
+          {renderedWord.enrichment.status === 'completed' ? (
+            <div className="mt-4 space-y-4">
+              <div>
+                <p className="text-sm font-medium text-ink">Summary</p>
+                <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{renderedWord.enrichment.data.summary}</p>
+              </div>
+              {renderedWord.enrichment.data.meanings.length > 0 && (
+                <div>
+                  <p className="text-sm font-medium text-ink">Meanings</p>
+                  <ul className="mt-1 space-y-1">
+                    {renderedWord.enrichment.data.meanings.map((m, i) => (
+                      <li key={i} className="text-sm text-[var(--muted)]">
+                        <span className="font-medium">{m.partOfSpeech}</span>: {m.gloss}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {renderedWord.enrichment.data.exampleSentence && (
+                <div>
+                  <p className="text-sm font-medium text-ink">Example</p>
+                  <p className="mt-1 text-sm italic leading-6 text-[var(--muted)]">
+                    "{renderedWord.enrichment.data.exampleSentence}"
+                  </p>
+                </div>
+              )}
+              {renderedWord.enrichment.data.synonyms.length > 0 && (
+                <div>
+                  <p className="text-sm font-medium text-ink">Synonyms</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">{renderedWord.enrichment.data.synonyms.join(', ')}</p>
+                </div>
+              )}
+              {renderedWord.enrichment.data.collocations.length > 0 && (
+                <div>
+                  <p className="text-sm font-medium text-ink">Collocations</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">{renderedWord.enrichment.data.collocations.join(', ')}</p>
+                </div>
+              )}
+              {renderedWord.enrichment.data.confusables.length > 0 && (
+                <div>
+                  <p className="text-sm font-medium text-ink">Watch out for</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">{renderedWord.enrichment.data.confusables.join(', ')}</p>
+                </div>
+              )}
+              {renderedWord.enrichment.data.wordFormation && (
+                <div>
+                  <p className="text-sm font-medium text-ink">Word formation</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">{renderedWord.enrichment.data.wordFormation}</p>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleEnrich}
+                disabled={enriching}
+                className="mt-3 rounded-xl border border-[var(--line)] px-4 py-2 text-sm transition hover:border-[var(--accent)] disabled:opacity-50"
+              >
+                {enriching ? 'Re-enriching...' : 'Re-enrich'}
+              </button>
+            </div>
+          ) : renderedWord.enrichment.status === 'queued-placeholder' ? (
+            <div className="mt-3 space-y-2">
+              <p className="text-sm leading-6 text-[var(--muted)]">Status: queued (no worker running)</p>
+              <p className="text-sm leading-6 text-[var(--muted)]">Task: {renderedWord.enrichment.taskName}</p>
+              <button
+                type="button"
+                onClick={handleEnrich}
+                disabled={enriching}
+                className="mt-3 rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-slate disabled:opacity-50"
+              >
+                {enriching ? 'Enriching...' : 'Enrich now'}
+              </button>
+            </div>
           ) : (
-            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">No enrich task is queued yet.</p>
+            <div className="mt-3 space-y-2">
+              <p className="text-sm leading-6 text-[var(--muted)]">Get AI-generated definitions, examples, synonyms, and collocations for this word.</p>
+              <button
+                type="button"
+                onClick={handleEnrich}
+                disabled={enriching}
+                className="mt-3 rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-slate disabled:opacity-50"
+              >
+                {enriching ? 'Enriching...' : 'Enrich with AI'}
+              </button>
+            </div>
           )}
-          <Link href="/words/new" className="mt-5 inline-flex rounded-xl border border-[var(--line)] px-4 py-2 text-sm">
-            Create another word
-          </Link>
+
+          {enrichError && (
+            <p className="mt-3 text-sm text-red-600">{enrichError}</p>
+          )}
         </div>
       </div>
     </section>

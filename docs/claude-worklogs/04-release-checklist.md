@@ -3,7 +3,7 @@
 ## Completed
 
 - [ ] Words CRUD (create/list/detail/update/delete)
-- [ ] Words AI enrich via real provider
+- [x] Words AI enrich via real provider
 - [ ] Readings upload (image/PDF)
 - [ ] Readings text extraction
 - [ ] Readings word matching
@@ -17,8 +17,8 @@
 - [ ] Review task generation (rule-driven)
 - [ ] Review page with interactions
 - [ ] Dashboard overview on `/`
-- [ ] AI provider abstraction layer
-- [ ] Graceful fallback when no LLM key
+- [x] AI provider abstraction layer
+- [x] Graceful fallback when no LLM key
 - [ ] `.env.example` complete
 - [ ] README up to date
 - [ ] Runbook complete

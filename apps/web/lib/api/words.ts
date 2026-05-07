@@ -46,6 +46,13 @@ export function deleteWord(wordId: string) {
   });
 }
 
+export function enrichWord(input: { lemma: string; language?: string; partOfSpeech?: string; cefrLevel?: string; notes?: string }) {
+  return apiClient<import('@lexnet/shared-types').EnrichWordApiResponse>('ai/enrich-word', {
+    method: 'POST',
+    json: input
+  });
+}
+
 export function useWordsQuery(query: ListWordsQuery = {}) {
   return useQuery({
     queryKey: [...WORDS_QUERY_KEY, query],

@@ -1,5 +1,12 @@
 import type { Prisma } from '@prisma/client';
-import type { IdleWordEnrichmentState, WordDetail, WordListItem } from '@lexnet/shared-types';
+import type {
+  CompletedWordEnrichmentState,
+  EnrichWordResult,
+  IdleWordEnrichmentState,
+  WordDetail,
+  WordEnrichmentState,
+  WordListItem
+} from '@lexnet/shared-types';
 import type { WordRelationView } from '../relations/relations.service';
 
 export type WordRecord = Prisma.UserWordGetPayload<{
@@ -51,7 +58,15 @@ export function toWordDetail(
   };
 }
 
-export function mapWordEnrichment(record: WordRecord) {
+export function mapWordEnrichment(record: WordRecord): WordEnrichmentState {
+  if (record.enrichmentStatus === 'completed' && record.lexeme.enrichmentData) {
+    return {
+      status: 'completed',
+      completedAt: record.updatedAt.toISOString(),
+      data: record.lexeme.enrichmentData as unknown as EnrichWordResult
+    } as CompletedWordEnrichmentState;
+  }
+
   if (
     record.enrichmentStatus === 'queued-placeholder' &&
     record.enrichmentJobId &&

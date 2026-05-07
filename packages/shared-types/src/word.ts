@@ -79,7 +79,16 @@ export type QueuedPlaceholderWordEnrichmentState = {
   requestedAt: string;
 };
 
-export type WordEnrichmentState = IdleWordEnrichmentState | QueuedPlaceholderWordEnrichmentState;
+export type CompletedWordEnrichmentState = {
+  status: 'completed';
+  completedAt: string;
+  data: EnrichWordResult;
+};
+
+export type WordEnrichmentState =
+  | IdleWordEnrichmentState
+  | QueuedPlaceholderWordEnrichmentState
+  | CompletedWordEnrichmentState;
 
 export type WordListItem = {
   id: string;
@@ -117,4 +126,27 @@ export type WordsListResponse = {
 export type DeleteWordResponse = {
   id: string;
   deleted: true;
+};
+
+export type EnrichWordMeaning = {
+  partOfSpeech: string;
+  gloss: string;
+};
+
+export type EnrichWordResult = {
+  lemma: string;
+  summary: string;
+  meanings: EnrichWordMeaning[];
+  collocations: string[];
+  synonyms: string[];
+  confusables: string[];
+  wordFormation: string;
+  exampleSentence: string;
+};
+
+export type EnrichWordApiResponse = {
+  wordId?: string;
+  lexemeId: string;
+  lemma: string;
+  enrichment: EnrichWordResult;
 };

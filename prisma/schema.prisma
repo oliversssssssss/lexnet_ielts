@@ -27,6 +27,7 @@ model Lexeme {
   cefrLevel         String?
   notes             String?
   exampleSentence   String?
+  enrichmentData    Json?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   userWords         UserWord[]

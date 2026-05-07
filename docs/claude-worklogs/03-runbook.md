@@ -41,6 +41,7 @@ npm run dev:web    # Terminal 2 — Web on :3000
 | Health Check | http://localhost:3001/api/health |
 | Words List | http://localhost:3000/words |
 | New Word | http://localhost:3000/words/new |
+| AI Enrich | POST http://localhost:3001/api/ai/enrich-word |
 
 ## Database
 
