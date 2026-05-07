@@ -1,16 +1,20 @@
 # LexNet IELTS
 
-LexNet IELTS is a desktop-first web application for IELTS preparation, built around a personal English knowledge network and an AI-assisted review workflow.
+LexNet IELTS is a desktop-first web application for IELTS self-study, built around a personal English knowledge network and an AI-assisted review workflow.
 
-This repository is currently in **Phase 1D: local real-run verification for the words vertical slice**.
+This repository is the **single-user MVP** covering words, readings, writings, speakings, review, and a dashboard overview.
 
-The current repository status is:
+Current repository status:
 
-- monorepo structure is in place
-- Prisma schema, migration baseline, and seed path are prepared
-- Nest API and Next web app both build successfully
-- the active feature boundary is the `words` vertical slice only
-- local PostgreSQL startup is documented and file-backed through `docker-compose.yml`
+- **Monorepo** (npm workspaces): NestJS API + Next.js web + shared packages
+- **Database**: PostgreSQL 16 with Prisma ORM, migration baseline, seed path
+- **Words**: Full CRUD, AI enrich via OpenAI-compatible provider
+- **Readings**: Upload (image/PDF), text extraction, word matching, report
+- **Writings**: Text input, AI analysis, structured report, word linking
+- **Speakings**: Prompt/transcript input, AI scoring, report
+- **Review**: Rule-driven task generation from all modules
+- **Dashboard**: Overview stats on landing page
+- **Auth**: Single-user mock owner (local development)
 
 ## Stack
 
