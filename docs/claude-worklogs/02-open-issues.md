@@ -7,6 +7,7 @@
 | 1 | `gh` CLI not installed | Cannot create GitHub PRs via CLI | Will use `git push` directly |
 | 2 | No real LLM API key available | AI features need graceful fallback | Provider abstraction handles this; DeepSeek V4 ready when key is set |
 | 3 | Docker unavailable on this machine | Cannot run PostgreSQL for local dev | Migrations created; need Docker for local DB |
+| 4 | GitHub connection reset (2026-05-11) | Cannot push R2 commits | Commits saved locally; will push when network recovers |
 
 ## Word List Expansion
 
