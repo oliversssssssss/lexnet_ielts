@@ -38,6 +38,7 @@ model Lexeme {
   topicTags         Json?
   collocationsData  Json?
   confusablesData   Json?
+  usageSceneTags    Json?
   isCoreBookWord    Boolean        @default(false)
   rank              Int?
   enrichmentData    Json?

@@ -3,8 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useWritingQuery, useDeleteWritingMutation, useAnalyzeWritingMutation } from '../../lib/api/writings';
+import { getWritingStudyPacks } from '../../lib/api/readings';
 import { getApiErrorMessage } from '../../lib/api/client';
 import type { WritingAiAnalysis, IeltsBandScore } from '@lexnet/shared-types';
+import type { StudyPack } from '../../lib/api/wordnet';
 
 type Props = { writingId: string };
 
@@ -46,10 +48,21 @@ export function WritingDetailClient({ writingId }: Props) {
   const deleteMutation = useDeleteWritingMutation(writingId);
   const analyzeMutation = useAnalyzeWritingMutation(writingId);
   const [analyzing, setAnalyzing] = useState(false);
+  const [packs, setPacks] = useState<StudyPack[] | null>(null);
+  const [loadingPacks, setLoadingPacks] = useState(false);
 
   const handleAnalyze = async () => {
     setAnalyzing(true);
     try { await analyzeMutation.mutateAsync(); await refetch(); } finally { setAnalyzing(false); }
+  };
+
+  const handleGeneratePacks = async () => {
+    setLoadingPacks(true);
+    try {
+      const result = await getWritingStudyPacks(writingId);
+      setPacks(result.packs);
+    } catch { /* ignore */ }
+    finally { setLoadingPacks(false); }
   };
 
   if (isLoading) return <section className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-8"><p className="text-sm text-[var(--muted)]">Loading...</p></section>;
@@ -130,6 +143,38 @@ export function WritingDetailClient({ writingId }: Props) {
             </button>
             {analyzeMutation.isError && (
               <p className="mt-2 text-sm text-red-600">{getApiErrorMessage(analyzeMutation.error)}</p>
+            )}
+          </div>
+
+          <div className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-card">
+            <h3 className="text-lg font-semibold text-ink">Topic Study Packs</h3>
+            {!packs ? (
+              <div className="mt-3">
+                <p className="text-sm text-[var(--muted)]">Generate 4-word study packs based on the vocabulary used in this writing.</p>
+                <button onClick={handleGeneratePacks} disabled={loadingPacks}
+                  className="mt-3 w-full rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white hover:bg-slate disabled:opacity-50">
+                  {loadingPacks ? 'Generating...' : 'Generate Study Packs'}
+                </button>
+              </div>
+            ) : packs.length === 0 ? (
+              <p className="mt-3 text-sm text-[var(--muted)]">No study packs could be generated. Try adding more varied vocabulary.</p>
+            ) : (
+              <div className="mt-3 space-y-3 max-h-[400px] overflow-y-auto">
+                {packs.slice(0, 3).map((pack, i) => (
+                  <div key={pack.id || i} className="rounded-2xl border border-[var(--line)] bg-white/70 p-4">
+                    <p className="text-sm font-medium text-ink">{pack.label}</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {pack.words.map((w, j) => (
+                        <span key={j} className={`rounded-full px-2.5 py-0.5 text-xs ${
+                          w.role === 'target' ? 'bg-[var(--accent)]/10 text-[var(--accent)]' : 'bg-slate-100 text-[var(--muted)]'
+                        }`}>
+                          {w.lemma} <span className="opacity-60">({w.roleLabel})</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 

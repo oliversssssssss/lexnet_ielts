@@ -80,9 +80,12 @@ Default URLs: Web `http://localhost:3000`, API `http://localhost:3001/api`, Heal
 ### Implemented
 - Words CRUD with AI enrich via real LLM provider
 - Speed mode word intake — batch input, auto-enrich, one-click add
-- System lexicon baseline — IELTS (~925) + CET6 (~300) core words with Chinese gloss, PoS, CEFR
-- Study/Memorization mode — flashcard-based with 4-button feedback, word book selection
-- Readings module — text input, dual-layer word matching (system lexicon + user state), 4-group report
+- System lexicon baseline — IELTS + CET6 core words (~1479 total) with Chinese gloss, PoS, CEFR, usage scenes
+- Multi-dimensional word net — 8,239 relations across topic, synonym, word_family dimensions
+- Study/Memorization mode — 4-card linked study packs + single card mode, 4-button feedback
+- 4-word study pack generator — auto-generates related word groups (target, topic sibling, substitution, collocate)
+- Readings module — text input, dual-layer word matching, 4-group report, study pack generation
+- Writings module — text input, IELTS 4-band AI scoring, study pack generation from essay vocabulary
 - Writings module — text input, IELTS 4-band AI scoring (TR/CC/LR/GRA + Overall), band report page
 - Speakings module — transcript input, AI scoring endpoint, report page
 - Review engine — rule-driven task generation (familiarity-based intervals), review page

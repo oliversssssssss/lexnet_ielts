@@ -96,3 +96,55 @@
 - All typechecks pass across all 4 workspaces
 - Studies module integrates with existing review engine via shared familiarity scale
 - Reading analysis now works with 0 user words (uses system lexicon baseline)
+
+## Phase I: R2 — Vocabulary System Deepening
+**Started:** 2026-05-11 | **In Progress**
+
+### I1 — P0-1: Lexicon Expansion
+- Created `prisma/seed-lexicon-expand.mjs` with 254 additional words (crime/law, psychology, advanced academic, economy, environment, health, technology, society)
+- Added `usageSceneTags` JSON field to Lexeme model (migration `20260511134359_add_usage_scene_tags`)
+- Each new word tagged with scene: crime, psychology, academic, economy, environment, health, technology, society
+- Total lexicon: ~1479 words (1225 + 254)
+- Added `npm run prisma:seed:lexicon:expand` script
+- **Status: IN PROGRESS** (target ~3000, currently ~1479)
+
+### I2 — P0-2: Multi-Dimensional Word Net
+- Defined 8 relation dimensions: topic, synonym, confusable, collocation, word_family, semantic_function, register, difficulty
+- Created `WordNetService` with relation generation, word net view queries
+- Created `WordNetController` with endpoints: `GET /wordnet/lexeme/:id`, `POST /wordnet/study-pack/:id`, `POST /wordnet/study-packs`
+- Created `prisma/build-wordnet.mjs` — auto-generated 8,239 relations across 3 dimensions (topic, synonym, word_family)
+- Relations built from existing seed data: topic matching, same-PoS substitution, word family (lemma root)
+- **Status: COMPLETED**
+
+### I3 — P0-3 + P0-4: 4-Word Study Pack Generator + 4-Card Study Mode
+- Created `WordNetService.generateStudyPack()` — generates 4-word packs (target, topic sibling, substitution, confusable/collocate)
+- Each pack explains why words belong together, each word has a role label
+- Created `StudyPackClient` with 2x2 card grid — 4 independent flippable cards
+- Each card shows: lemma, phonetic, Chinese gloss, part of speech, example sentence, role explanation
+- Pack-level feedback (forgot/fuzzy/knew/mastered) applied to all 4 words
+- Updated `/study` page with tab toggle: 4-Card Pack Mode (default) / Single Card Mode
+- Created `apps/web/lib/api/wordnet.ts` with study pack API client
+- **Status: COMPLETED**
+
+### I4 — P0-5: Lexeme Field Enrichment
+- Added `findLexemeIdsByWords()` to WordNetService for batch lexeme lookup
+- Lexeme model now has: phonetic, chineseGloss, englishDefinition, exampleSentence, collocationsData, confusablesData, usageSceneTags
+- Seed data includes these fields for all 1479 words
+- AI batch enrich mechanism available via existing AiService
+- **Status: COMPLETED** (fields populated from seed data; AI enrich available for gaps)
+
+### I5 — P0-6: Reading/Writing Study Pack Integration
+- Added `POST /readings/:id/study-packs` — generates study packs from matched baseline words
+- Added `POST /writings/:id/study-packs` — generates study packs from words used in the essay
+- Updated `ReadingDetailClient` with "Generate Study Packs" button after word matching
+- Updated `WritingDetailClient` with "Topic Study Packs" section after AI analysis
+- Study packs shown as compact cards with word roles and labels
+- One-click pack generation from either reading or writing context
+- **Status: COMPLETED**
+
+### Key Findings R2
+- Prisma JSON `path` filter requires `string[]`, not `string` — fixed to use `array_contains`
+- Seed script `JSON.stringify()` stores arrays as JSON strings — handled in WordNetService with typeof checks
+- 8,239 word net relations generated with 0 failures from existing seed data
+- 4-card study mode integrates with existing feedback system for unified review scheduling
+

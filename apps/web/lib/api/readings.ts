@@ -84,6 +84,18 @@ export function useDeleteReadingMutation(id: string) {
   });
 }
 
+export function getReadingStudyPacks(id: string) {
+  return apiClient<{ readingId: string; packs: any[]; topWords: number }>(
+    `readings/${id}/study-packs`, { method: 'POST' }
+  );
+}
+
+export function getWritingStudyPacks(id: string) {
+  return apiClient<{ writingId: string; packs: any[]; matchedWords: number }>(
+    `writings/${id}/study-packs`, { method: 'POST' }
+  );
+}
+
 export function useMatchReadingWordsMutation(id: string) {
   const qc = useQueryClient();
   return useMutation({
