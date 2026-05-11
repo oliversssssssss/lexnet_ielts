@@ -8,6 +8,7 @@ import { MOCK_CURRENT_USER } from '../auth/mock-current-user';
 import { CreateWordDto } from './dto/create-word.dto';
 import { ListWordsQueryDto } from './dto/list-words-query.dto';
 import { UpdateWordProfileDto } from './dto/update-word-profile.dto';
+import { BatchCreateWordsDto, BatchCreateWordsResult } from './dto/batch-create-words.dto';
 import { toWordDetail, toWordListItem } from './words.mapper';
 import { WordsRepository } from './words.repository';
 
@@ -59,6 +60,67 @@ export class WordsService {
     const relations = await this.relationsService.listForLexeme(record.lexemeId);
 
     return toWordDetail(record, relations, queuedEnrichment?.publicState);
+  }
+
+  async batchCreateWords(input: BatchCreateWordsDto): Promise<BatchCreateWordsResult> {
+    const owner = await this.ensureOwnerUser();
+    const language = (input.language ?? 'en').trim().toLowerCase();
+
+    const rawWords = input.words
+      .split(/[\n,]+/)
+      .map((w) => w.trim().toLowerCase().replace(/[^a-z\-'\s]/g, '').trim())
+      .filter((w) => w.length > 0 && w.length <= 120);
+
+    const uniqueWords = [...new Set(rawWords)];
+
+    const result: BatchCreateWordsResult = {
+      created: [],
+      skipped: [],
+      errors: [],
+      totalSubmitted: uniqueWords.length,
+      totalCreated: 0,
+      totalSkipped: 0,
+      totalErrors: 0
+    };
+
+    for (const lemma of uniqueWords) {
+      try {
+        const lexeme = await this.lexemesService.findOrCreate({
+          lemma,
+          language,
+          partOfSpeech: null,
+          cefrLevel: null,
+          notes: null
+        });
+
+        const existing = await this.wordsRepository.findByUserAndLexeme(owner.id, lexeme.id);
+        if (existing) {
+          result.skipped.push({ lemma, reason: 'ALREADY_EXISTS' });
+          result.totalSkipped++;
+          continue;
+        }
+
+        const record = await this.wordsRepository.createForUser(owner.id, lexeme.id, {
+          lemma,
+          language,
+          familiarity: 1,
+          requestEnrichment: true
+        });
+
+        result.created.push({
+          id: record.id,
+          lemma,
+          lexemeId: lexeme.id,
+          familiarity: 1
+        });
+        result.totalCreated++;
+      } catch (error) {
+        result.errors.push({ lemma, error: (error as Error).message.slice(0, 200) });
+        result.totalErrors++;
+      }
+    }
+
+    return result;
   }
 
   async listWords(query: ListWordsQueryDto): Promise<WordsListResponse> {

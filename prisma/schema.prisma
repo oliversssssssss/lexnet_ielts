@@ -27,9 +27,19 @@ model Lexeme {
   normalizedLemma   String
   language          String         @default("en")
   partOfSpeech      String?
+  phonetic          String?
+  chineseGloss      String?
+  englishDefinition String?
   cefrLevel         String?
   notes             String?
   exampleSentence   String?
+  sourceBookType    String?
+  sourceBookLevel   String?
+  topicTags         Json?
+  collocationsData  Json?
+  confusablesData   Json?
+  isCoreBookWord    Boolean        @default(false)
+  rank              Int?
   enrichmentData    Json?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
@@ -40,6 +50,8 @@ model Lexeme {
   @@unique([normalizedLemma, language])
   @@index([lemma])
   @@index([normalizedLemma])
+  @@index([sourceBookType])
+  @@index([isCoreBookWord])
 }
 
 model UserWord {

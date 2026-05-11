@@ -2,26 +2,28 @@
 
 ## Current Goal
 
-Deliver a **single-user usable IELTS MVP** that covers words, readings, writings, speakings, review, and dashboard — with real AI provider integration and a clean local development experience.
+Deliver a **production-quality single-user IELTS study system** that goes beyond technical MVP to provide real value: built-in word books, simplified word intake, flashcard memorization, dual-layer reading analysis, and IELTS band-scored writing feedback.
 
-## Repository Status (as of 2026-05-07)
+## Repository Status (as of 2026-05-11)
 
-- **Branch:** `feature/usable-mvp` (created from `main`)
+- **Branch:** `feature/usable-mvp`
 - **Remote:** `origin` = `https://github.com/oliversssssssss/lexnet_ielts.git`
-- **GH CLI:** Not installed
-- **Base commit:** `db128a1` (phase-1d)
-- **Current state:** Words + Readings + Writings + Speakings + Review + Dashboard all implemented, AI provider wired, all typechecks and builds pass. Ready for local verification.
+- **Current state:** P0 product restructuring in progress. System lexicon baseline imported (1225 words). Study mode, batch word input, IELTS writing scoring, and dual-layer reading analysis all implemented. All typechecks pass.
 
-## MVP Scope
+## Product Restructuring Scope (P0)
 
-1. **Words** — CRUD + AI enrich via real provider
-2. **Readings** — Upload (image/PDF), text extraction, word matching, report
-3. **Writings** — Text input, AI analysis, report, word linking
-4. **Speakings** — Prompt/transcript input, AI scoring import, report
-5. **Review** — Rule-driven task generation from all modules, review page
-6. **Dashboard** — Minimal stats overview on `/`
-7. **AI Provider** — OpenAI-compatible abstraction, env-var configurable, graceful fallback
-8. **Local dev** — Clean setup flow, runbook, smoke tests
+1. **P0-1: System Lexicon Baseline** — IELTS + CET6 core word books imported as system-level lexemes (~1225 words)
+2. **P0-2: Simplified Word Intake** — Speed mode with batch input, auto-enrich, auto-create user words
+3. **P0-3: Memorization/Study Mode** — Flashcard-based study with 4-button feedback (forgot/fuzzy/knew/mastered)
+4. **P0-4: DeepSeek V4 Default** — All config, docs, and code defaults updated
+5. **P0-5: Dual-Layer Reading Analysis** — Match against system lexicon + user state, output 4 word groups
+6. **P0-6: IELTS Writing Scoring** — 4-band rubric (TR, CC, LR, GRA + Overall), structured output
+
+## P1 Scope (Upcoming)
+
+- Speaking report enhancements (vocabulary usage rate, topic gaps)
+- Review source attribution (from reading/writing/speaking)
+- Dashboard upgrade to learning panel
 
 ## Key Constraints
 
@@ -32,6 +34,7 @@ Deliver a **single-user usable IELTS MVP** that covers words, readings, writings
 - **PostgreSQL 16 via Docker** — preferred local path
 - **Incremental on existing code** — no rewrites
 - **No real API keys assumed** — graceful degradation required
+- **Open-license word lists only** — no copyrighted content
 
 ## Phase Plan
 
@@ -44,3 +47,5 @@ Deliver a **single-user usable IELTS MVP** that covers words, readings, writings
 | E | Speakings module MVP (transcript, scoring, report) | DONE |
 | F | Review + Dashboard MVP | DONE |
 | G | Stability, typecheck, build, bug fixes, push | DONE |
+| H | P0 Product Restructuring (lexicon, study, batch input, reading v2, writing v2) | IN PROGRESS |
+| I | P1 Enhancements (speaking, review v2, dashboard v2) | PLANNED |

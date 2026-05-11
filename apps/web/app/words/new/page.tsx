@@ -1,13 +1,13 @@
 import { PageShell } from '../../../components/page-shell';
-import { NewWordForm } from '../../../components/words/new-word-form';
+import { NewWordPageClient } from '../../../components/words/new-word-page-client';
 
 export default function NewWordPage() {
   return (
     <PageShell
-      title="Create a word record"
-      description="Phase 1B adds the first minimal write path for manually entering a word, attaching a user profile, and optionally queuing an enrich placeholder task."
+      title="Add Words"
+      description="Speed mode: paste words and let the system enrich them automatically. Advanced mode: fill in details manually."
     >
-      <NewWordForm />
+      <NewWordPageClient />
     </PageShell>
   );
 }

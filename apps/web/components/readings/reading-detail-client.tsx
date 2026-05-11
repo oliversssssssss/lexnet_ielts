@@ -115,16 +115,14 @@ export function ReadingDetailClient({ readingId }: ReadingDetailClientProps) {
           <div className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-card">
             <h3 className="text-lg font-semibold text-ink">Matched Words</h3>
             {data.wordMatches.length === 0 ? (
-              <p className="mt-3 text-sm text-[var(--muted)]">No words matched yet. Click "Match Words" to scan the passage against your lexnet.</p>
+              <p className="mt-3 text-sm text-[var(--muted)]">No words matched yet. Click "Match Words" to scan against the system lexicon.</p>
             ) : (
-              <div className="mt-3 space-y-2">
+              <div className="mt-3 space-y-2 max-h-96 overflow-y-auto">
                 {data.wordMatches.map((match) => (
                   <div key={match.lexemeId} className="rounded-2xl border border-[var(--line)] bg-white/70 p-3">
                     <div className="flex items-center justify-between">
-                      <Link href={`/words/${match.lexemeId}`} className="font-medium text-sm text-ink hover:text-[var(--accent)]">
-                        {match.lemma}
-                      </Link>
-                      <span className="text-xs text-[var(--muted)]">L{match.familiarity} · {match.positions.length}x</span>
+                      <span className="font-medium text-sm text-ink">{match.lemma}</span>
+                      <span className="text-xs text-[var(--muted)]">L{match.familiarity}</span>
                     </div>
                   </div>
                 ))}

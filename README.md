@@ -1,172 +1,80 @@
 # LexNet IELTS
 
-LexNet IELTS is a desktop-first web application for IELTS self-study, built around a personal English knowledge network and an AI-assisted review workflow.
+LexNet IELTS is a desktop-first web application for IELTS self-study, built around a personal English knowledge network and AI-assisted review.
 
-This repository is the **single-user MVP** covering words, readings, writings, speakings, review, and a dashboard overview.
+**Current phase:** Product restructuring — system lexicon baseline, flashcard study mode, dual-layer reading analysis, and IELTS 4-band writing scoring.
 
-Current repository status:
+## Repository Status
 
 - **Monorepo** (npm workspaces): NestJS API + Next.js web + shared packages
-- **Database**: PostgreSQL 16 with Prisma ORM, migration baseline, seed path
-- **Words**: Full CRUD, AI enrich via OpenAI-compatible provider
-- **Readings**: Upload (image/PDF), text extraction, word matching, report
-- **Writings**: Text input, AI analysis, structured report, word linking
-- **Speakings**: Prompt/transcript input, AI scoring, report
-- **Review**: Rule-driven task generation from all modules
+- **Database**: PostgreSQL 16 with Prisma ORM, migrations, system lexicon seed data
+- **Words**: CRUD, AI enrich, speed mode batch input
+- **Study**: Flashcard memorization with 4-button feedback (forgot/fuzzy/knew/mastered)
+- **Readings**: Dual-layer word matching (system lexicon + user state), 4-group report
+- **Writings**: IELTS 4-band AI scoring (TR, CC, LR, GRA + Overall)
+- **Speakings**: Transcript input, AI scoring, report
+- **Review**: Rule-driven task generation (familiarity-based intervals)
 - **Dashboard**: Overview stats on landing page
-- **Auth**: Single-user mock owner (local development)
+- **AI Provider**: DeepSeek V4 via OpenAI-compatible API, graceful fallback
+- **System Lexicon**: ~1225 IELTS + CET6 core words with Chinese gloss, PoS, CEFR
 
-## Stack
+## Quick Start
 
-- Frontend: Next.js + TypeScript + Tailwind CSS + React Query
-- Backend: NestJS + Fastify + Prisma
-- Database: PostgreSQL
-- Queue: Redis + BullMQ
-- Storage: S3/R2 abstraction reserved for a later phase
+```bash
+npm install
+cp .env.example .env
+npm run db:up
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:seed           # Mock owner user
+npm run prisma:seed:lexicon    # System vocabulary baseline
+npm run dev:api                # Terminal 1 — API on :3001
+npm run dev:web                # Terminal 2 — Web on :3000
+```
+
+Default URLs: Web `http://localhost:3000`, API `http://localhost:3001/api`, Health `http://localhost:3001/api/health`.
+
+## Modules
+
+| Module | Route | Description |
+|---|---|---|
+| Dashboard | `/` | Stats overview, familiarity breakdown |
+| Study | `/study` | Flashcard memorization with word books |
+| Review | `/review` | Spaced-repetition task queue |
+| Words | `/words` | Word list, speed mode input |
+| Readings | `/readings` | Text analysis with lexicon matching |
+| Writings | `/writings` | IELTS band-scored writing feedback |
+| Speakings | `/speakings` | Transcript scoring and analysis |
+
+## AI Provider
+
+Default: **DeepSeek V4** via `https://api.deepseek.com/v1` (model: `deepseek-chat`). Also compatible with OpenAI or any OpenAI-compatible endpoint.
+
+Set `LLM_API_KEY` in `.env` to enable AI features (enrich, analysis, scoring). Without a key, non-AI flows still work and AI-dependent pages show clear "not configured" messages.
+
+## Prisma Commands
+
+- `npm run prisma:generate` — Refresh Prisma Client after schema changes
+- `npm run prisma:migrate` — Apply dev migrations
+- `npm run prisma:seed` — Seed mock owner user
+- `npm run prisma:seed:lexicon` — Import IELTS + CET6 core word baseline
+- `npm run typecheck` — Type-check all workspaces
+- `npm run build` — Build all workspaces
 
 ## Workspace Layout
 
 ```text
 apps/
-  api/               NestJS + Fastify API for the words slice
-  web/               Next.js app-router UI for the words slice
+  api/               NestJS + Fastify API
+  web/               Next.js App Router frontend
 packages/
-  prompts/           Centralized AI prompt templates
+  prompts/           Centralized AI prompt templates (enrich-word, analyze-writing)
   shared-types/      Shared DTO/type definitions
 prisma/
-  schema.prisma      Active database schema
-  migrations/        Baseline migration files
+  schema.prisma      Database schema (7 models)
+  migrations/        Migration history
+  seed.mjs           User seed
+  seed-lexicon.mjs   System vocabulary baseline seeder
 docs/
-  codex-reports/     Per-round implementation reports
-```
-
-## Monorepo Strategy
-
-The project uses **npm workspaces** to keep the setup minimal and stable while still allowing separate apps and shared packages.
-
-## Current Scope
-
-Supported in the current phase:
-
-- words create / list / detail / profile update / delete
-- Prisma schema, migration baseline, and seed path
-- local PostgreSQL startup through Docker Compose
-- mock current-user flow for single-user local development
-- enrich-word placeholder structure without real AI calls
-
-Not included yet:
-
-- readings / writings / speakings / review
-- full authentication
-- real Redis / BullMQ workers
-- real external AI integration
-
-## Local Setup
-
-1. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-2. Copy `.env.example` to `.env`.
-
-3. Start PostgreSQL.
-
-   Preferred local path:
-
-   ```bash
-   npm run db:up
-   ```
-
-   This uses `docker-compose.yml` and starts a single PostgreSQL 16 container for local development.
-
-   If your machine already has PostgreSQL on port `5432`, update `.env` first:
-
-   - set `POSTGRES_PORT` to a free local port
-   - update `DATABASE_URL` to match the port and credentials you actually want to use
-
-4. Generate Prisma client:
-
-   ```bash
-   npm run prisma:generate
-   ```
-
-5. Apply local development migrations:
-
-   ```bash
-   npm run prisma:migrate
-   ```
-
-6. Seed the mock owner user:
-
-   ```bash
-   npm run prisma:seed
-   ```
-
-7. Start the API:
-
-   ```bash
-   npm run dev:api
-   ```
-
-8. Start the web app:
-
-   ```bash
-   npm run dev:web
-   ```
-
-Default local addresses:
-
-- Web: `http://localhost:3000`
-- API: `http://localhost:3001/api`
-- API health: `http://localhost:3001/api/health`
-
-If API startup fails with Prisma authentication errors, the most common causes are:
-
-- `.env` still contains default credentials that do not match your local PostgreSQL instance
-- a different PostgreSQL server is already running on `localhost:5432`
-- Docker Compose is not installed, so `npm run db:up` cannot start the local container
-
-## Prisma Commands
-
-- `npm run prisma:generate`
-  Use after schema changes to refresh Prisma Client.
-- `npm run prisma:migrate`
-  Use for the real local development migration flow.
-- `npm run prisma:db:push`
-  Use only for quick prototyping when you do not need a formal migration step.
-- `npm run prisma:seed`
-  Seeds the fixed local mock owner user.
-
-## Words Smoke Test
-
-Once PostgreSQL, API, and Web are running:
-
-1. Open `http://localhost:3000/words`
-2. Open `http://localhost:3000/words/new`
-3. Create a word such as:
-   - lemma: `abandon`
-   - familiarity: `2`
-   - request enrichment: checked
-4. Verify redirect to `/words/[wordId]`
-5. Update the profile note or familiarity on the detail page
-6. Return to `/words` and confirm the item appears in list results
-7. Use search, familiarity filter, sorting, and pagination on `/words`
-8. Delete the word from the detail page and confirm it disappears from the list
-
-Minimal API smoke endpoints:
-
-```bash
-curl http://localhost:3001/api/health
-```
-
-```bash
-curl "http://localhost:3001/api/words?page=1&pageSize=5&sort=latest"
-```
-
-```bash
-curl -X POST http://localhost:3001/api/words ^
-  -H "Content-Type: application/json" ^
-  -d "{\"lemma\":\"abandon\",\"familiarity\":2,\"requestEnrichment\":true}"
+  claude-worklogs/   Master brief, execution log, open issues, runbook, release checklist
 ```

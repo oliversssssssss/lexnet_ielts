@@ -23,7 +23,7 @@ export class LlmProviderService {
   constructor() {
     this.baseUrl = (process.env.LLM_BASE_URL ?? '').replace(/\/+$/, '');
     this.apiKey = process.env.LLM_API_KEY ?? '';
-    this.model = process.env.LLM_MODEL ?? 'gpt-4o';
+    this.model = process.env.LLM_MODEL ?? 'deepseek-chat';
     this.configured = Boolean(this.baseUrl && this.apiKey);
 
     if (this.configured) {

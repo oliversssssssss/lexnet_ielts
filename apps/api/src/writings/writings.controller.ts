@@ -45,19 +45,11 @@ export class WritingsController {
       throw new Error('AI provider not configured. Set LLM_BASE_URL and LLM_API_KEY in .env.');
     }
 
-    const analysisRaw = await this.aiService.enrichWord({
-      lemma: 'writing analysis',
-      language: 'en',
-      notes: `Analyze this IELTS writing response:\nPrompt: ${writing.promptText ?? 'N/A'}\nResponse: ${writing.responseText}`
+    const analysis = await this.aiService.analyzeWriting({
+      promptText: writing.promptText ?? undefined,
+      responseText: writing.responseText
     });
 
-    const analysis = {
-      summary: analysisRaw.summary,
-      strengths: analysisRaw.synonyms.slice(0, 3),
-      weaknesses: analysisRaw.confusables.slice(0, 3),
-      suggestions: analysisRaw.collocations.slice(0, 3)
-    };
-
-    return this.writingsService.getAnalysis(id, analysis);
+    return this.writingsService.getAnalysis(id, analysis as unknown as Record<string, unknown>);
   }
 }

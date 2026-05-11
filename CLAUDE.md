@@ -79,15 +79,18 @@ Default URLs: Web `http://localhost:3000`, API `http://localhost:3001/api`, Heal
 
 ### Implemented
 - Words CRUD with AI enrich via real LLM provider
-- Readings module — text input, word matching against lexnet, coverage report
-- Writings module — text input, AI analysis endpoint, report page
+- Speed mode word intake — batch input, auto-enrich, one-click add
+- System lexicon baseline — IELTS (~925) + CET6 (~300) core words with Chinese gloss, PoS, CEFR
+- Study/Memorization mode — flashcard-based with 4-button feedback, word book selection
+- Readings module — text input, dual-layer word matching (system lexicon + user state), 4-group report
+- Writings module — text input, IELTS 4-band AI scoring (TR/CC/LR/GRA + Overall), band report page
 - Speakings module — transcript input, AI scoring endpoint, report page
 - Review engine — rule-driven task generation (familiarity-based intervals), review page
 - Dashboard — stats overview on `/` with word counts, familiarity breakdown, session links
-- AI provider abstraction (OpenAI-compatible) with graceful fallback
-- Prisma schema with migrations for all models
+- AI provider abstraction (OpenAI-compatible) with DeepSeek V4 as default, graceful fallback
+- Prisma schema with migrations for all models (Lexeme expanded with 10 new fields)
 - Mock single-user flow (local-owner)
-- Full navigation shell with all modules
+- Full navigation shell with all 7 modules
 
 ### Not yet implemented
 - Image/PDF upload and OCR text extraction for readings
@@ -96,6 +99,7 @@ Default URLs: Web `http://localhost:3000`, API `http://localhost:3001/api`, Heal
 - Tests (no framework configured yet)
 - Multi-user support
 - Audio recording for speakings
+- Full 3000-word IELTS list expansion (currently 925 + mechanism in place)
 
 ## Development Rules
 
@@ -110,13 +114,16 @@ Default URLs: Web `http://localhost:3000`, API `http://localhost:3001/api`, Heal
 
 ## AI Provider Configuration
 
-Set these env vars to enable real AI (OpenAI-compatible API):
+Set these env vars to enable real AI (OpenAI-compatible API).
+**Default provider: DeepSeek V4** via `https://api.deepseek.com/v1`.
 
 ```
-LLM_BASE_URL=https://api.openai.com/v1
+LLM_BASE_URL=https://api.deepseek.com/v1
 LLM_API_KEY=sk-...
-LLM_MODEL=gpt-4o
+LLM_MODEL=deepseek-chat
 ```
+
+Also compatible with OpenAI (`https://api.openai.com/v1`, model `gpt-4o`) or any OpenAI-compatible endpoint.
 
 If not configured, AI features gracefully degrade with clear "AI not configured" messaging.
 

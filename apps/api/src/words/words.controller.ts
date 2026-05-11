@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseFilters } from '@nestjs/common';
 import { CreateWordDto } from './dto/create-word.dto';
+import { BatchCreateWordsDto } from './dto/batch-create-words.dto';
 import { ListWordsQueryDto } from './dto/list-words-query.dto';
 import { UpdateWordProfileDto } from './dto/update-word-profile.dto';
 import { WordsHttpExceptionFilter } from './words.http-exception.filter';
@@ -13,6 +14,11 @@ export class WordsController {
   @Post()
   createWord(@Body() body: CreateWordDto) {
     return this.wordsService.createWord(body);
+  }
+
+  @Post('batch')
+  batchCreateWords(@Body() body: BatchCreateWordsDto) {
+    return this.wordsService.batchCreateWords(body);
   }
 
   @Get()

@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { ReadingMatchResponse, ReadingSessionDetail, ReadingSessionSummary } from '@lexnet/shared-types';
+import type { ReadingMatchResponse, ReadingSessionDetail, ReadingSessionSummary, ReadingWordGroup } from '@lexnet/shared-types';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MOCK_CURRENT_USER } from '../auth/mock-current-user';
@@ -102,37 +102,99 @@ export class ReadingsService {
       throw new NotFoundException({ errorCode: 'READING_NOT_FOUND', message: `Reading not found: ${id}` });
     }
 
-    const userWords = await this.prisma.userWord.findMany({
-      where: { userId: owner.id },
-      include: { lexeme: { select: { id: true, lemma: true } } }
+    const text = reading.sourceText.toLowerCase();
+    const textWords = text.split(/[^a-zA-Z-']+/).filter((w) => w.length > 1);
+
+    // 1. Match against system lexicon baseline (IELTS + CET6 core words)
+    const baselineLexemes = await this.prisma.lexeme.findMany({
+      where: { isCoreBookWord: true }
     });
 
-    const text = reading.sourceText.toLowerCase();
-    const textWords = text.split(/\s+/).filter(Boolean);
+    const baselineMatches: ReadingWordGroup['words'] = [];
+    const matchedLexemeIds = new Set<string>();
 
-    const matches: ReadingSessionDetail['wordMatches'] = [];
-
-    for (const uw of userWords) {
-      const lemma = uw.lexeme.lemma.toLowerCase();
-      const positions: Array<{ start: number; end: number }> = [];
-      let searchFrom = 0;
-
-      while (searchFrom < text.length) {
-        const idx = text.indexOf(lemma, searchFrom);
-        if (idx === -1) break;
-        positions.push({ start: idx, end: idx + lemma.length });
-        searchFrom = idx + lemma.length;
-      }
-
-      if (positions.length > 0) {
-        matches.push({
-          lexemeId: uw.lexeme.id,
-          lemma: uw.lexeme.lemma,
-          positions,
-          familiarity: uw.familiarity
-        });
+    for (const lexeme of baselineLexemes) {
+      const lemma = lexeme.lemma.toLowerCase();
+      if (textWords.includes(lemma) || text.includes(` ${lemma} `) || text.includes(` ${lemma}.`) || text.includes(` ${lemma},`)) {
+        if (!matchedLexemeIds.has(lexeme.id)) {
+          matchedLexemeIds.add(lexeme.id);
+          baselineMatches.push({
+            lexemeId: lexeme.id,
+            lemma: lexeme.lemma,
+            chineseGloss: lexeme.chineseGloss,
+            partOfSpeech: lexeme.partOfSpeech,
+            cefrLevel: lexeme.cefrLevel,
+            sourceBookType: lexeme.sourceBookType,
+            familiarity: 0,
+            isInUserWords: false
+          });
+        }
       }
     }
+
+    // 2. Get user word state for matched lexemes
+    const lexemeIds = [...matchedLexemeIds];
+    const userWords = await this.prisma.userWord.findMany({
+      where: { userId: owner.id, lexemeId: { in: lexemeIds } }
+    });
+    const userWordMap = new Map(userWords.map((uw) => [uw.lexemeId, uw]));
+
+    // 3. Classify into 4 groups
+    const allLearned: ReadingWordGroup['words'] = [];
+    const weakOnes: ReadingWordGroup['words'] = [];
+    const suggestedNew: ReadingWordGroup['words'] = [];
+
+    for (const word of baselineMatches) {
+      const uw = userWordMap.get(word.lexemeId);
+      if (uw) {
+        word.familiarity = uw.familiarity;
+        word.isInUserWords = true;
+        if (uw.familiarity <= 2) {
+          weakOnes.push(word);
+        }
+        allLearned.push(word);
+      } else {
+        suggestedNew.push(word);
+      }
+    }
+
+    // Sort suggestions by priority (IELTS first, then by CEFR level)
+    suggestedNew.sort((a, b) => {
+      if (a.sourceBookType === 'IELTS' && b.sourceBookType !== 'IELTS') return -1;
+      if (a.sourceBookType !== 'IELTS' && b.sourceBookType === 'IELTS') return 1;
+      return 0;
+    });
+
+    const lexiconAnalysis = {
+      baselineMatches: {
+        label: 'Baseline Words',
+        description: 'IELTS/CET6 core words found in this text',
+        words: baselineMatches
+      },
+      userLearned: {
+        label: 'Already Learned',
+        description: 'Baseline words you have already studied',
+        words: allLearned
+      },
+      userWeak: {
+        label: 'Needs Reinforcement',
+        description: 'Words you have studied but are not yet stable (familiarity ≤ 2)',
+        words: weakOnes
+      },
+      suggestedNew: {
+        label: 'Suggested to Learn',
+        description: 'High-value baseline words not yet in your study list',
+        words: suggestedNew
+      }
+    };
+
+    // Also keep the old matches format for backward compatibility
+    const matches: ReadingSessionDetail['wordMatches'] = baselineMatches.map((w) => ({
+      lexemeId: w.lexemeId,
+      lemma: w.lemma,
+      positions: [],
+      familiarity: w.familiarity
+    }));
 
     await this.prisma.readingSession.update({
       where: { id },
@@ -143,8 +205,9 @@ export class ReadingsService {
       readingId: id,
       matches,
       totalWords: textWords.length,
-      matchedCount: matches.length,
-      coveragePercent: textWords.length > 0 ? Math.round((matches.length / textWords.length) * 100) : 0
+      matchedCount: baselineMatches.length,
+      coveragePercent: textWords.length > 0 ? Math.round((baselineMatches.length / textWords.length) * 100) : 0,
+      lexiconAnalysis
     };
   }
 

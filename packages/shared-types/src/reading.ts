@@ -39,12 +39,33 @@ export type UpdateReadingInput = {
   notes?: string | null;
 };
 
+export type ReadingWordGroup = {
+  label: string;
+  description: string;
+  words: Array<{
+    lexemeId: string;
+    lemma: string;
+    chineseGloss?: string | null;
+    partOfSpeech?: string | null;
+    cefrLevel?: string | null;
+    sourceBookType?: string | null;
+    familiarity: number;
+    isInUserWords: boolean;
+  }>;
+};
+
 export type ReadingMatchResponse = {
   readingId: string;
   matches: ReadingWordMatch[];
   totalWords: number;
   matchedCount: number;
   coveragePercent: number;
+  lexiconAnalysis?: {
+    baselineMatches: ReadingWordGroup;
+    userLearned: ReadingWordGroup;
+    userWeak: ReadingWordGroup;
+    suggestedNew: ReadingWordGroup;
+  };
 };
 
 export type ReadingListResponse = {

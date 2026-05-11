@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 const navigation = [
   { href: '/', label: 'Dashboard' },
+  { href: '/study', label: 'Study' },
   { href: '/review', label: 'Review' },
   { href: '/words', label: 'Words' },
   { href: '/readings', label: 'Readings' },

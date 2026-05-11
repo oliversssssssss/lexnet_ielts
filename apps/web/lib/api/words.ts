@@ -46,6 +46,21 @@ export function deleteWord(wordId: string) {
   });
 }
 
+export function batchCreateWords(input: { words: string; language?: string }) {
+  return apiClient<{
+    created: Array<{ id: string; lemma: string; lexemeId: string; familiarity: number }>;
+    skipped: Array<{ lemma: string; reason: string }>;
+    errors: Array<{ lemma: string; error: string }>;
+    totalSubmitted: number;
+    totalCreated: number;
+    totalSkipped: number;
+    totalErrors: number;
+  }>('words/batch', {
+    method: 'POST',
+    json: input
+  });
+}
+
 export function enrichWord(input: { lemma: string; language?: string; partOfSpeech?: string; cefrLevel?: string; notes?: string }) {
   return apiClient<import('@lexnet/shared-types').EnrichWordApiResponse>('ai/enrich-word', {
     method: 'POST',

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { EnrichWordResult } from '@lexnet/shared-types';
-import { buildEnrichWordPrompt, ENRICH_WORD_JSON_SCHEMA } from '@lexnet/prompts';
+import { buildEnrichWordPrompt, ENRICH_WORD_JSON_SCHEMA, buildAnalyzeWritingPrompt } from '@lexnet/prompts';
+import type { WritingAiAnalysis } from '@lexnet/shared-types';
 import { LlmProviderService } from './llm-provider.service';
 import type { EnrichWordTaskBlueprintInput, EnrichWordTaskDraft } from './ai.types';
 import {
@@ -73,6 +74,72 @@ export class AiService {
       wordFormation: (result.wordFormation as string) ?? '',
       exampleSentence: (result.exampleSentence as string) ?? ''
     } as EnrichWordResult;
+  }
+
+  async analyzeWriting(input: {
+    promptText?: string;
+    responseText: string;
+  }): Promise<WritingAiAnalysis> {
+    const prompt = buildAnalyzeWritingPrompt({
+      promptText: input.promptText,
+      responseText: input.responseText
+    });
+
+    const raw = await this.llmProvider.complete({
+      messages: [
+        { role: 'system', content: prompt.system },
+        { role: 'user', content: prompt.user }
+      ],
+      responseFormat: { type: 'json_object' },
+      temperature: 0.3,
+      maxTokens: 2048
+    });
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new Error('LLM returned invalid JSON for writing analysis');
+    }
+
+    const r = parsed as Record<string, unknown>;
+
+    return {
+      overallBand: (r.overallBand as number) ?? 0,
+      taskResponse: {
+        band: ((r.taskResponse as Record<string, unknown>)?.band as number) ?? 0,
+        comment: ((r.taskResponse as Record<string, unknown>)?.comment as string) ?? '',
+        keyIssues: Array.isArray((r.taskResponse as Record<string, unknown>)?.keyIssues)
+          ? ((r.taskResponse as Record<string, unknown>).keyIssues as string[])
+          : []
+      },
+      coherenceAndCohesion: {
+        band: ((r.coherenceAndCohesion as Record<string, unknown>)?.band as number) ?? 0,
+        comment: ((r.coherenceAndCohesion as Record<string, unknown>)?.comment as string) ?? '',
+        keyIssues: Array.isArray((r.coherenceAndCohesion as Record<string, unknown>)?.keyIssues)
+          ? ((r.coherenceAndCohesion as Record<string, unknown>).keyIssues as string[])
+          : []
+      },
+      lexicalResource: {
+        band: ((r.lexicalResource as Record<string, unknown>)?.band as number) ?? 0,
+        comment: ((r.lexicalResource as Record<string, unknown>)?.comment as string) ?? '',
+        keyIssues: Array.isArray((r.lexicalResource as Record<string, unknown>)?.keyIssues)
+          ? ((r.lexicalResource as Record<string, unknown>).keyIssues as string[])
+          : []
+      },
+      grammaticalRangeAndAccuracy: {
+        band: ((r.grammaticalRangeAndAccuracy as Record<string, unknown>)?.band as number) ?? 0,
+        comment: ((r.grammaticalRangeAndAccuracy as Record<string, unknown>)?.comment as string) ?? '',
+        keyIssues: Array.isArray((r.grammaticalRangeAndAccuracy as Record<string, unknown>)?.keyIssues)
+          ? ((r.grammaticalRangeAndAccuracy as Record<string, unknown>).keyIssues as string[])
+          : []
+      },
+      strengths: Array.isArray(r.strengths) ? (r.strengths as string[]) : [],
+      weaknesses: Array.isArray(r.weaknesses) ? (r.weaknesses as string[]) : [],
+      upgradeSuggestions: Array.isArray(r.upgradeSuggestions) ? (r.upgradeSuggestions as string[]) : [],
+      keyProblemSentences: Array.isArray(r.keyProblemSentences) ? (r.keyProblemSentences as string[]) : [],
+      unusedStudiedWords: [],
+    };
   }
 
   createEnrichWordDraft(input: EnrichWordTaskBlueprintInput): EnrichWordTaskDraft {

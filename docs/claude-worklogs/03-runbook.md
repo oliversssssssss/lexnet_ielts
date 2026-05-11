@@ -69,9 +69,9 @@ See `.env.example` for all variables. Key ones:
 - `NEXT_PUBLIC_API_BASE_URL` — API URL for browser client
 - `PORT` — API server port (default 3001)
 - `WEB_APP_URL` — Web app URL for CORS (default http://localhost:3000)
-- `LLM_BASE_URL` — OpenAI-compatible API base URL (optional, for AI features)
-- `LLM_API_KEY` — API key for LLM provider (optional)
-- `LLM_MODEL` — Model name (optional, defaults to gpt-4o)
+- `LLM_BASE_URL` — OpenAI-compatible API base URL (default: DeepSeek V4 `https://api.deepseek.com/v1`)
+- `LLM_API_KEY` — API key for LLM provider (optional, required for AI features)
+- `LLM_MODEL` — Model name (default: `deepseek-chat` for DeepSeek V4)
 
 ## Smoke Tests
 

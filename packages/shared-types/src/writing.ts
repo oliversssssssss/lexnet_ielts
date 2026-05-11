@@ -1,12 +1,20 @@
+export type IeltsBandScore = {
+  band: number;
+  comment: string;
+  keyIssues: string[];
+};
+
 export type WritingAiAnalysis = {
-  overallScore?: number;
-  vocabularyScore?: number;
-  grammarScore?: number;
-  coherenceScore?: number;
-  taskScore?: number;
+  overallBand: number;
+  taskResponse: IeltsBandScore;
+  coherenceAndCohesion: IeltsBandScore;
+  lexicalResource: IeltsBandScore;
+  grammaticalRangeAndAccuracy: IeltsBandScore;
   strengths: string[];
   weaknesses: string[];
-  suggestions: string[];
+  upgradeSuggestions: string[];
+  keyProblemSentences: string[];
+  unusedStudiedWords: Array<{ lemma: string; chineseGloss?: string | null }>;
   correctedText?: string;
 };
 

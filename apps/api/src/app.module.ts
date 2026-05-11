@@ -10,6 +10,7 @@ import { ReadingsModule } from './readings/readings.module';
 import { ReviewModule } from './review/review.module';
 import { RelationsModule } from './relations/relations.module';
 import { SpeakingsModule } from './speakings/speakings.module';
+import { StudiesModule } from './studies/studies.module';
 import { UsersModule } from './users/users.module';
 import { WordsModule } from './words/words.module';
 import { WritingsModule } from './writings/writings.module';
@@ -27,6 +28,7 @@ import { WritingsModule } from './writings/writings.module';
     ReadingsModule,
     WritingsModule,
     SpeakingsModule,
+    StudiesModule,
     ReviewModule
   ],
   controllers: [AppController],
