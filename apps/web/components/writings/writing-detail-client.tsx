@@ -147,6 +147,21 @@ export function WritingDetailClient({ writingId }: Props) {
           </div>
 
           <div className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-card">
+          {analysis?.unusedStudiedWords && (analysis.unusedStudiedWords as any[]).length > 0 && (
+            <div className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-card">
+              <h3 className="text-lg font-semibold text-ink">Words You Could Have Used</h3>
+              <p className="mt-1 text-xs text-[var(--muted)]">These are words you have studied but didn't use in this essay. Try incorporating them next time.</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {(analysis.unusedStudiedWords as any[]).map((w: any, i: number) => (
+                  <span key={i} className="rounded-full bg-purple-50 border border-purple-200 px-3 py-1 text-xs text-purple-700">
+                    {w.lemma}
+                    <span className="ml-1 opacity-60">{w.chineseGloss ? `(${w.chineseGloss})` : ''}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
             <h3 className="text-lg font-semibold text-ink">Topic Study Packs</h3>
             {!packs ? (
               <div className="mt-3">

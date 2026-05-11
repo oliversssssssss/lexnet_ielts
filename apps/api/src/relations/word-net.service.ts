@@ -149,72 +149,117 @@ export class WordNetService {
 
     if (!lexeme) return null;
 
-    const topicTags: string[] = Array.isArray(lexeme.topicTags) ? lexeme.topicTags as string[] : [];
+    // Parse metadata
+    let topicTags: string[] = [];
+    try {
+      topicTags = typeof lexeme.topicTags === 'string'
+        ? JSON.parse(lexeme.topicTags)
+        : (Array.isArray(lexeme.topicTags) ? lexeme.topicTags : []);
+    } catch { topicTags = []; }
     const primaryTopic = topicTags[0] ?? 'academic';
-    const pos = lexeme.partOfSpeech ?? '';
 
-    const relatedLexemeIds = new Set<string>();
+    // Gather all relations and group by dimension
     const allRelations = [
-      ...lexeme.outgoingRelations,
-      ...lexeme.incomingRelations.map((r) => ({ ...r, counterpartLexeme: r.sourceLexeme } as any))
+      ...lexeme.outgoingRelations.map(r => ({ ...r, counterLexeme: r.targetLexeme, direction: 'out' })),
+      ...lexeme.incomingRelations.map(r => ({ ...r, counterLexeme: r.sourceLexeme, direction: 'in' }))
     ];
 
+    // Group relation candidates by role, scoring by dimension relevance
+    const candidates: Record<string, Array<{ lexeme: any; relationType: string; score: number }>> = {
+      topic_sibling: [],
+      substitution: [],
+      confusable_or_collocate: []
+    };
+
     for (const rel of allRelations) {
-      relatedLexemeIds.add(rel.targetLexeme?.id ?? rel.counterpartLexeme?.id ?? '');
+      const counter = rel.counterLexeme;
+      if (!counter?.id || counter.id === lexeme.id) continue;
+
+      const score = this.scoreRelationForPack(rel.relationType);
+
+      if (rel.relationType === 'topic' || rel.relationType === 'semantic_function') {
+        candidates.topic_sibling.push({ lexeme: counter, relationType: rel.relationType, score });
+      }
+      if (rel.relationType === 'synonym' || rel.relationType === 'register') {
+        candidates.substitution.push({ lexeme: counter, relationType: rel.relationType, score });
+      }
+      if (rel.relationType === 'word_family' || rel.relationType === 'difficulty') {
+        candidates.confusable_or_collocate.push({ lexeme: counter, relationType: rel.relationType, score });
+      }
+      // Also add to confusable pool: same-PoS words from topic or semantic_function
+      if (counter.partOfSpeech && lexeme.partOfSpeech &&
+          counter.partOfSpeech === lexeme.partOfSpeech &&
+          rel.relationType === 'topic') {
+        candidates.confusable_or_collocate.push({ lexeme: counter, relationType: rel.relationType, score: score * 0.8 });
+      }
     }
 
-    // Build the 4-word pack
+    const usedIds = new Set<string>([lexeme.id]);
     const packWords: StudyPackWord[] = [];
 
     // 1. Target word
     packWords.push({
-      lexemeId: lexeme.id,
-      lemma: lexeme.lemma,
-      chineseGloss: lexeme.chineseGloss,
-      partOfSpeech: lexeme.partOfSpeech,
-      phonetic: lexeme.phonetic,
-      exampleSentence: lexeme.exampleSentence,
-      cefrLevel: lexeme.cefrLevel,
-      sourceBookType: lexeme.sourceBookType,
-      role: 'target',
-      roleLabel: 'Target Word',
-      whyTogether: `Core word to learn from ${TOPIC_GROUPS[primaryTopic] ?? primaryTopic}`,
-      isUserWord: false,
-      familiarity: 0,
-      wordId: null
+      lexemeId: lexeme.id, lemma: lexeme.lemma,
+      chineseGloss: lexeme.chineseGloss, partOfSpeech: lexeme.partOfSpeech,
+      phonetic: lexeme.phonetic, exampleSentence: lexeme.exampleSentence,
+      cefrLevel: lexeme.cefrLevel, sourceBookType: lexeme.sourceBookType,
+      role: 'target', roleLabel: 'Target Word',
+      whyTogether: `Core word from ${TOPIC_GROUPS[primaryTopic] ?? primaryTopic}`,
+      isUserWord: false, familiarity: 0, wordId: null
     });
 
-    // 2. Topic sibling — same topic, different word
-    const topicSibling = await this.findTopicSibling(lexeme.id, primaryTopic, relatedLexemeIds, userId);
-    if (topicSibling) {
-      relatedLexemeIds.add(topicSibling.lexemeId);
-      packWords.push(topicSibling);
+    // 2. Topic sibling — pick best scored from topic/semantic_function
+    const topicPick = this.pickBestCandidate(candidates.topic_sibling, usedIds);
+    if (topicPick) {
+      usedIds.add(topicPick.lexeme.id);
+      packWords.push(this.candidateToPackWord(topicPick, 'topic_sibling', 'Same Topic',
+        `Belongs to the same topic area: ${TOPIC_GROUPS[primaryTopic] ?? primaryTopic}`));
     } else {
-      packWords.push(this.fallbackWord('topic_sibling', `A word from the same topic area: ${TOPIC_GROUPS[primaryTopic] ?? primaryTopic}`));
+      // Fallback: query same-topic words directly
+      const sibling = await this.findTopicSibling(lexeme.id, primaryTopic, usedIds, userId);
+      if (sibling) { usedIds.add(sibling.lexemeId); packWords.push(sibling); }
+      else packWords.push(this.fallbackWord('topic_sibling', `Same topic: ${TOPIC_GROUPS[primaryTopic] ?? primaryTopic}`));
     }
 
-    // 3. Substitution/upgrade word — same pos, higher CEFR
-    const substitution = await this.findSubstitution(lexeme, relatedLexemeIds, userId);
-    if (substitution) {
-      relatedLexemeIds.add(substitution.lexemeId);
-      packWords.push(substitution);
+    // 3. Substitution — pick best scored from synonym/register
+    const subPick = this.pickBestCandidate(candidates.substitution, usedIds);
+    if (subPick) {
+      usedIds.add(subPick.lexeme.id);
+      const why = subPick.relationType === 'synonym'
+        ? 'Can substitute in writing for variety and precision'
+        : `Same register level — use "${subPick.lexeme.lemma}" in similar formal contexts`;
+      packWords.push(this.candidateToPackWord(subPick, 'substitution', 'Substitution/Upgrade', why));
     } else {
-      packWords.push(this.fallbackWord('substitution', 'A more advanced word you could use instead'));
+      const sub = await this.findSubstitution(lexeme, usedIds, userId);
+      if (sub) { usedIds.add(sub.lexemeId); packWords.push(sub); }
+      else packWords.push(this.fallbackWord('substitution', 'A word you can use instead for better expression'));
     }
 
-    // 4. Confusable or collocation anchor
-    const confusable = await this.findConfusableOrCollocate(lexeme, relatedLexemeIds, userId);
-    if (confusable) {
-      relatedLexemeIds.add(confusable.lexemeId);
-      packWords.push(confusable);
+    // 4. Confusable/collocate — pick best from word_family/difficulty/same-PoS topic
+    const confPick = this.pickBestCandidate(candidates.confusable_or_collocate, usedIds);
+    if (confPick) {
+      usedIds.add(confPick.lexeme.id);
+      const why = confPick.relationType === 'word_family'
+        ? `From the same word family — learn the different forms together`
+        : confPick.relationType === 'difficulty'
+        ? `Same CEFR level — learn words at a similar difficulty together`
+        : `Often seen together with "${lexeme.lemma}" in texts`;
+      packWords.push(this.candidateToPackWord(confPick, 'confusable_or_collocate', 'Compare/Combine', why));
     } else {
-      packWords.push(this.fallbackWord('confusable_or_collocate', 'A word often used together with or easily confused with this word'));
+      const conf = await this.findConfusableOrCollocate(lexeme, usedIds, userId);
+      if (conf) { usedIds.add(conf.lexemeId); packWords.push(conf); }
+      else packWords.push(this.fallbackWord('confusable_or_collocate', 'A word to compare or combine with'));
     }
+
+    const filledCount = packWords.filter(w => w.lexemeId).length;
+    const topicLabel = TOPIC_GROUPS[primaryTopic] ?? primaryTopic;
 
     return {
       id: `pack-${lexeme.id}-${Date.now()}`,
       label: `Study Pack: ${lexeme.lemma}`,
-      description: `Learn "${lexeme.lemma}" together with 3 related words`,
+      description: filledCount >= 4
+        ? `Master "${lexeme.lemma}" with 3 related words from ${topicLabel}`
+        : `Learn "${lexeme.lemma}" with related vocabulary`,
       words: packWords
     };
   }
@@ -228,6 +273,36 @@ export class WordNetService {
       }
     }
     return packs;
+  }
+
+  // ─── Find Unused Studied Words ───────────────────────────────────────
+
+  async findUnusedStudiedWords(
+    userId: string,
+    usedWords: string[],
+    minFamiliarity = 2,
+    limit = 10
+  ): Promise<Array<{
+    lexemeId: string; lemma: string; chineseGloss: string | null;
+    partOfSpeech: string | null; cefrLevel: string | null; familiarity: number;
+  }>> {
+    const normalizedUsed = new Set(usedWords.map(w => w.toLowerCase().trim()));
+
+    const userWords = await this.prisma.userWord.findMany({
+      where: { userId, familiarity: { gte: minFamiliarity } },
+      include: { lexeme: { select: { id: true, lemma: true, chineseGloss: true, partOfSpeech: true, cefrLevel: true, normalizedLemma: true } } },
+      orderBy: { familiarity: 'desc' },
+      take: 50
+    });
+
+    return userWords
+      .filter(uw => !normalizedUsed.has(uw.lexeme.normalizedLemma))
+      .slice(0, limit)
+      .map(uw => ({
+        lexemeId: uw.lexeme.id, lemma: uw.lexeme.lemma,
+        chineseGloss: uw.lexeme.chineseGloss, partOfSpeech: uw.lexeme.partOfSpeech,
+        cefrLevel: uw.lexeme.cefrLevel, familiarity: uw.familiarity
+      }));
   }
 
   // ─── Find Lexemes by Text ─────────────────────────────────────────────
@@ -375,6 +450,43 @@ export class WordNetService {
 
     this.logger.log(`WordNet relations built: ${created} created, ${skipped} skipped`);
     return { created, skipped };
+  }
+
+  // ─── Pack Generation Helpers ──────────────────────────────────────────
+
+  private scoreRelationForPack(relationType: string): number {
+    const scores: Record<string, number> = {
+      topic: 1.0, synonym: 0.9, semantic_function: 0.85,
+      register: 0.7, word_family: 0.65, difficulty: 0.5
+    };
+    return scores[relationType] ?? 0.3;
+  }
+
+  private pickBestCandidate(
+    candidates: Array<{ lexeme: any; relationType: string; score: number }>,
+    excludeIds: Set<string>
+  ): { lexeme: any; relationType: string; score: number } | null {
+    const filtered = candidates
+      .filter(c => c.lexeme?.id && !excludeIds.has(c.lexeme.id))
+      .sort((a, b) => b.score - a.score);
+    return filtered[0] ?? null;
+  }
+
+  private candidateToPackWord(
+    candidate: { lexeme: any; relationType: string; score: number },
+    role: StudyPackWord['role'],
+    roleLabel: string,
+    whyTogether: string
+  ): StudyPackWord {
+    const lex = candidate.lexeme;
+    return {
+      lexemeId: lex.id, lemma: lex.lemma,
+      chineseGloss: lex.chineseGloss ?? null, partOfSpeech: lex.partOfSpeech ?? null,
+      phonetic: lex.phonetic ?? null, exampleSentence: lex.exampleSentence ?? null,
+      cefrLevel: lex.cefrLevel ?? null, sourceBookType: lex.sourceBookType ?? null,
+      role, roleLabel, whyTogether,
+      isUserWord: false, familiarity: 0, wordId: null
+    };
   }
 
   // ─── Private Helpers ───────────────────────────────────────────────────

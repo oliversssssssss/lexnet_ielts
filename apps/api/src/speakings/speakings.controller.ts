@@ -3,13 +3,16 @@ import type { SpeakingSessionDetail } from '@lexnet/shared-types';
 import { CreateSpeakingDto } from './dto/create-speaking.dto';
 import { UpdateSpeakingDto } from './dto/update-speaking.dto';
 import { SpeakingsService } from './speakings.service';
+import { WordNetService } from '../relations/word-net.service';
 import { AiService } from '../ai/ai.service';
+import { MOCK_CURRENT_USER } from '../auth/mock-current-user';
 
 @Controller('speakings')
 export class SpeakingsController {
   constructor(
     private readonly speakingsService: SpeakingsService,
-    private readonly aiService: AiService
+    private readonly aiService: AiService,
+    private readonly wordNetService: WordNetService
   ) {}
 
   @Post()
@@ -60,5 +63,25 @@ export class SpeakingsController {
     };
 
     return this.speakingsService.saveScore(id, score);
+  }
+
+  @Get(':id/study-packs')
+  async getSpeakingStudyPacks(@Param('id') id: string) {
+    const speaking = await this.speakingsService.getById(id);
+    const transcriptText = (speaking.transcriptText ?? '').toLowerCase();
+    const words = transcriptText.split(/[^a-z-']+/).filter(w => w.length > 2);
+    const uniqueWords = [...new Set(words)].slice(0, 20);
+
+    const lexemeIds = await this.wordNetService.findLexemeIdsByWords(uniqueWords);
+    const packs = await this.wordNetService.generateStudyPacksForLexemeIds(
+      lexemeIds.slice(0, 8), MOCK_CURRENT_USER.id
+    );
+
+    // Unused studied words
+    const unusedStudied = await this.wordNetService.findUnusedStudiedWords(
+      MOCK_CURRENT_USER.id, uniqueWords, 2, 6
+    );
+
+    return { speakingId: id, packs, matchedWords: lexemeIds.length, unusedStudied };
   }
 }

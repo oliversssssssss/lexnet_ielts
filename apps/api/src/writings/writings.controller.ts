@@ -53,7 +53,14 @@ export class WritingsController {
       responseText: writing.responseText
     });
 
-    return this.writingsService.getAnalysis(id, analysis as unknown as Record<string, unknown>);
+    // Detect unused studied words
+    const responseWords = writing.responseText.toLowerCase().split(/[^a-z-']+/).filter(w => w.length > 2);
+    const unusedStudiedWords = await this.wordNetService.findUnusedStudiedWords(
+      MOCK_CURRENT_USER.id, responseWords, 2, 8
+    );
+
+    const enrichedAnalysis = { ...analysis, unusedStudiedWords };
+    return this.writingsService.getAnalysis(id, enrichedAnalysis as unknown as Record<string, unknown>);
   }
 
   @Get(':id/study-packs')

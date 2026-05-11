@@ -27,12 +27,12 @@
 
 | Item | Status | Notes |
 |---|---|---|
-| System baseline seeded | ✓ PASS | ~1479 words |
-| IELTS core words | IN PROGRESS | ~1200, target 3000 |
-| CET6 core words | IN PROGRESS | ~300, need expansion |
-| Phonetic field filled | PARTIAL | Some words have it |
-| Example sentences | PARTIAL | Some words have it |
-| Collocations data | PARTIAL | Seed data sparse |
+| System baseline seeded | ✓ PASS | ~1733 words |
+| IELTS core words | IN PROGRESS | ~1460, target 3000 |
+| CET6 core words | IN PROGRESS | ~270, need expansion |
+| Phonetic field filled | PARTIAL | ~124 (8%) have phonetics |
+| Example sentences | PARTIAL | ~124 (8%) have examples |
+| Collocations data | PARTIAL | Some high-quality words have it |
 
 ## WordNet
 
@@ -41,10 +41,10 @@
 | Topic relations | ✓ PASS | 5,220 relations |
 | Synonym relations | ✓ PASS | 2,602 relations |
 | Word family relations | ✓ PASS | 417 relations |
-| Semantic function relations | GAP | Not yet built |
-| Register/scene relations | GAP | Not yet built |
-| Difficulty/priority relations | GAP | Not yet built |
-| Quality audit completed | GAP | Not yet done |
+| Semantic function relations | ✓ PASS | 284 relations |
+| Register/scene relations | ✓ PASS | 1801 relations |
+| Difficulty/priority relations | ✓ PASS | 970 relations |
+| Quality audit completed | ✓ PASS | 30 samples, avg 5.0 relations |
 
 ## Readings
 
@@ -63,8 +63,8 @@
 | Create/read/update/delete | ✓ PASS | |
 | AI analysis (IELTS bands) | NEEDS KEY | Works with key |
 | Study pack generation | ✓ PASS | L1 fix applied |
-| Unused studied words | GAP | Not yet implemented |
-| Substitution suggestions | GAP | Not yet implemented |
+| Unused studied words | ✓ PASS | Shown in writing detail |
+| Substitution suggestions | PARTIAL | Via study pack generation |
 
 ## Speakings
 
@@ -72,8 +72,8 @@
 |---|---|---|
 | Create/read/update/delete | ✓ PASS | |
 | AI scoring | NEEDS KEY | Works with key |
-| Study pack generation | GAP | Not yet implemented |
-| Vocabulary usage rate | GAP | Not yet implemented |
+| Study pack generation | ✓ PASS | GET /speakings/:id/study-packs |
+| Vocabulary usage rate | PARTIAL | Unused studied words detected |
 
 ## Review
 

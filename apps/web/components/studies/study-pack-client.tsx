@@ -63,10 +63,15 @@ export function StudyPackClient() {
   const handlePackFeedback = (feedback: 'forgot' | 'fuzzy' | 'knew' | 'mastered') => {
     if (!pack) return;
 
-    // Submit feedback for all 4 words
+    // Submit feedback for all 4 words with source context
     for (const word of pack.words) {
       if (word.lexemeId) {
-        feedbackMutation.mutate({ lexemeId: word.lexemeId, feedback });
+        feedbackMutation.mutate({
+          lexemeId: word.lexemeId,
+          feedback,
+          sourceContext: 'study-pack',
+          sourceId: pack.id
+        } as any);
       }
     }
 
