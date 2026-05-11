@@ -31,13 +31,14 @@ export async function apiClient<T>(path: string, options: ApiRequestOptions = {}
       }
     }
 
+    const hasBody = options.json !== undefined || options.body !== undefined;
     const response = await fetch(url.toString(), {
       ...options,
       headers: {
-        'Content-Type': 'application/json',
+        ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
         ...(options.headers ?? {})
       },
-      body: options.json === undefined ? options.body : JSON.stringify(options.json),
+      body: options.json !== undefined ? JSON.stringify(options.json) : options.body,
       cache: 'no-store'
     });
 

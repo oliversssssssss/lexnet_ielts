@@ -56,7 +56,7 @@ export class WritingsController {
     return this.writingsService.getAnalysis(id, analysis as unknown as Record<string, unknown>);
   }
 
-  @Post(':id/study-packs')
+  @Get(':id/study-packs')
   async getWritingStudyPacks(@Param('id') id: string) {
     const writing = await this.writingsService.getById(id);
     const responseText = writing.responseText.toLowerCase();

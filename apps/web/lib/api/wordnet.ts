@@ -36,13 +36,13 @@ export function getWordNet(lexemeId: string) {
 }
 
 export function generateStudyPack(lexemeId: string) {
-  return apiClient<StudyPack>(`wordnet/study-pack/${lexemeId}`, { method: 'POST' });
+  return apiClient<StudyPack>(`wordnet/study-pack/${lexemeId}`, { method: 'GET' });
 }
 
 export function generateStudyPacks(lexemeIds: string[]) {
   return apiClient<StudyPack[]>('wordnet/study-packs', {
-    method: 'POST',
-    json: { lexemeIds }
+    method: 'GET',
+    query: { ids: lexemeIds.join(',') }
   });
 }
 

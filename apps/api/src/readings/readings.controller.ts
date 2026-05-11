@@ -43,7 +43,7 @@ export class ReadingsController {
     return this.readingsService.matchWords(id);
   }
 
-  @Post(':id/study-packs')
+  @Get(':id/study-packs')
   async getReadingStudyPacks(@Param('id') id: string) {
     const reading = await this.readingsService.matchWords(id);
     const lexemeIds = (reading.lexiconAnalysis?.baselineMatches?.words ?? [])
