@@ -67,6 +67,22 @@ export class AppService {
       }
     }
 
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayNew = await this.prisma.userWord.count({
+      where: { userId, createdAt: { gte: todayStart } }
+    });
+    const todayReviewed = await this.prisma.userWord.count({
+      where: { userId, lastReviewedAt: { gte: todayStart } }
+    });
+
+    // System lexicon stats
+    const systemLexiconCount = await this.prisma.lexeme.count({
+      where: { isCoreBookWord: true }
+    });
+    const userCoverage = systemLexiconCount > 0
+      ? Math.round((totalWords / systemLexiconCount) * 100)
+      : 0;
+
     return {
       totalWords,
       byFamiliarity,
@@ -74,6 +90,15 @@ export class AppService {
       readingsCount: sessions[0],
       writingsCount: sessions[1],
       speakingsCount: sessions[2],
+      daily: {
+        newWords: todayNew,
+        reviewed: todayReviewed,
+        remaining: Math.max(0, dueReview - todayReviewed)
+      },
+      system: {
+        lexiconTotal: systemLexiconCount,
+        userCoverage
+      },
       timestamp: now.toISOString()
     };
   }

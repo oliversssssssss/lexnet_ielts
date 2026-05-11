@@ -67,6 +67,8 @@ model UserWord {
   enrichmentTaskName    String?
   enrichmentSchemaName  String?
   enrichmentRequestedAt DateTime?
+  sourceContext         Json?
+  masteryDimensions     Json?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)

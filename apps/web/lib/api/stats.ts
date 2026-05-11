@@ -10,6 +10,8 @@ type DashboardStats = {
   readingsCount: number;
   writingsCount: number;
   speakingsCount: number;
+  daily?: { newWords: number; reviewed: number; remaining: number };
+  system?: { lexiconTotal: number; userCoverage: number };
   timestamp: string;
 };
 

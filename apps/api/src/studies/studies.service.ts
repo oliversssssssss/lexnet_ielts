@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MOCK_CURRENT_USER } from '../auth/mock-current-user';
 
@@ -46,6 +46,8 @@ const FAMILIARITY_ADJUST: Record<string, number> = {
 
 @Injectable()
 export class StudiesService {
+  private readonly logger = new Logger(StudiesService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async listBooks(): Promise<{ books: WordBook[] }> {
@@ -197,7 +199,9 @@ export class StudiesService {
     };
   }
 
-  async submitFeedback(input: FeedbackInput): Promise<{ success: boolean; newFamiliarity: number }> {
+  async submitFeedback(
+    input: FeedbackInput & { sourceContext?: string; sourceId?: string }
+  ): Promise<{ success: boolean; newFamiliarity: number }> {
     const owner = await this.ensureOwner();
 
     let userWord = await this.prisma.userWord.findFirst({
@@ -214,9 +218,36 @@ export class StudiesService {
     const adjustment = FAMILIARITY_ADJUST[input.feedback] ?? 0;
     const newFamiliarity = Math.max(1, Math.min(4, currentFamiliarity + adjustment));
 
+    // Build source context
+    const existingContext = (userWord.sourceContext as Record<string, unknown>[]) ?? [];
+    const sources: Set<string> = new Set(existingContext.map((s: any) => s.source));
+    if (input.sourceContext && !sources.has(input.sourceContext)) {
+      existingContext.push({
+        source: input.sourceContext,
+        sourceId: input.sourceId ?? null,
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // Build mastery dimensions
+    const mastery = (userWord.masteryDimensions as Record<string, number>) ?? {};
+    if (!mastery.recognize) mastery.recognize = 0;
+    if (!mastery.produce) mastery.produce = 0;
+    if (['knew', 'mastered'].includes(input.feedback)) {
+      mastery.recognize = Math.min(4, (mastery.recognize as number) + 1);
+    }
+    if (input.feedback === 'mastered') {
+      mastery.produce = Math.min(4, (mastery.produce as number) + 1);
+    }
+
     await this.prisma.userWord.update({
       where: { id: userWord.id },
-      data: { familiarity: newFamiliarity, lastReviewedAt: new Date() }
+      data: {
+        familiarity: newFamiliarity,
+        lastReviewedAt: new Date(),
+        sourceContext: existingContext.length > 0 ? (existingContext as any) : undefined,
+        masteryDimensions: mastery as any
+      }
     });
 
     return { success: true, newFamiliarity };
