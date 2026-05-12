@@ -62,6 +62,7 @@ model UserWord {
   familiarity           Int       @default(1)
   statusNote            String?
   lastReviewedAt        DateTime?
+  lastTestedAt          DateTime?
   enrichmentStatus      String?
   enrichmentJobId       String?
   enrichmentTaskName    String?

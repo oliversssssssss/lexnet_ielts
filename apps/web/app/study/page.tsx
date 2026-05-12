@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PageShell } from '../../components/page-shell';
 import { StudyClient } from '../../components/studies/study-client';
 import { StudyPackClient } from '../../components/studies/study-pack-client';
+import { ErrorBoundary } from '../../components/error-boundary';
 
 export default function StudyPage() {
   const [mode, setMode] = useState<'pack' | 'single'>('pack');
@@ -38,7 +39,15 @@ export default function StudyPage() {
         </button>
       </div>
 
-      {mode === 'pack' ? <StudyPackClient /> : <StudyClient />}
+      {mode === 'pack' ? (
+        <ErrorBoundary>
+          <StudyPackClient />
+        </ErrorBoundary>
+      ) : (
+        <ErrorBoundary>
+          <StudyClient />
+        </ErrorBoundary>
+      )}
     </PageShell>
   );
 }

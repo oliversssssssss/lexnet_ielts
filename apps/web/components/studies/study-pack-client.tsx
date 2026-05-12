@@ -4,6 +4,8 @@ import { useState, useCallback } from 'react';
 import { useStudySessionQuery, useSubmitFeedbackMutation } from '../../lib/api/studies';
 import { generateStudyPack } from '../../lib/api/wordnet';
 import type { StudyPack, StudyPackWord } from '../../lib/api/wordnet';
+import type { TestResult } from '../../lib/api/studies';
+import { TestPhase } from './test-phase';
 
 const ROLE_COLORS: Record<string, string> = {
   target: 'border-[var(--accent)] bg-[var(--accent)]/5',
@@ -12,14 +14,17 @@ const ROLE_COLORS: Record<string, string> = {
   confusable_or_collocate: 'border-amber-200 bg-amber-50',
 };
 
+type Phase = 'books' | 'learning' | 'testing' | 'complete';
+
 export function StudyPackClient() {
   const [bookId, setBookId] = useState<string | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flippedCards, setFlippedCards] = useState<Set<number>>(new Set());
   const [pack, setPack] = useState<StudyPack | null>(null);
   const [loading, setLoading] = useState(false);
-  const [complete, setComplete] = useState(false);
+  const [phase, setPhase] = useState<Phase>('books');
   const [stats, setStats] = useState<Record<string, number>>({});
+  const [testResults, setTestResults] = useState<TestResult[] | null>(null);
 
   const { data: session } = useStudySessionQuery(bookId ?? '');
   const feedbackMutation = useSubmitFeedbackMutation();
@@ -42,13 +47,14 @@ export function StudyPackClient() {
   const startSession = (id: string) => {
     setBookId(id);
     setCurrentIndex(0);
-    setComplete(false);
+    setPhase('learning');
     setStats({});
     setPack(null);
+    setTestResults(null);
   };
 
   // Load pack when session/currentIndex changes
-  if (bookId && session?.words?.[currentIndex] && !pack && !loading && !complete) {
+  if (bookId && session?.words?.[currentIndex] && !pack && !loading && phase === 'learning') {
     loadNextWord();
   }
 
@@ -83,12 +89,13 @@ export function StudyPackClient() {
       setPack(null);
       setFlippedCards(new Set());
     } else {
-      setComplete(true);
+      // All packs studied → enter test phase
+      setPhase('testing');
     }
   };
 
   // ─── Book selection ───
-  if (!bookId) {
+  if (phase === 'books' || !bookId) {
     return (
       <div className="space-y-4">
         <p className="text-sm text-[var(--muted)]">Choose a word book to start 4-card linked study:</p>
@@ -113,19 +120,59 @@ export function StudyPackClient() {
     );
   }
 
+  // ─── Test Phase ───
+  if (phase === 'testing' && session) {
+    // Collect unique words from all packs for testing
+    // Use session words (the target words of each pack)
+    return (
+      <TestPhase
+        words={session.words}
+        onComplete={(results) => {
+          setTestResults(results);
+          setPhase('complete');
+        }}
+        onExit={() => setPhase('complete')}
+      />
+    );
+  }
+
   // ─── Complete ───
-  if (complete) {
+  if (phase === 'complete') {
     const total = Object.values(stats).reduce((a, b) => a + b, 0);
+    const testPassed = testResults?.filter((r) => r.correct).length ?? 0;
+    const testTotal = testResults?.length ?? 0;
+
     return (
       <div className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-card text-center">
         <h2 className="text-2xl font-semibold text-ink">Session Complete!</h2>
         <p className="mt-2 text-sm text-[var(--muted)]">{total} packs reviewed</p>
+
+        {/* Test results summary */}
+        {testResults && testResults.length > 0 && (
+          <div className="mt-4 rounded-2xl border border-[var(--line)] bg-white/70 p-4">
+            <p className="text-sm font-medium text-ink">Test Results</p>
+            <div className="mt-2 flex justify-center gap-6">
+              <p className="text-sm text-green-600">
+                <span className="font-semibold">{testPassed}</span> correct
+              </p>
+              <p className="text-sm text-red-600">
+                <span className="font-semibold">{testTotal - testPassed}</span> incorrect
+              </p>
+            </div>
+            {testTotal - testPassed > 0 && (
+              <p className="mt-2 text-xs text-[var(--muted)]">
+                Incorrect words have been sent back for review
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="mt-6 flex justify-center gap-4">
-          <button onClick={() => { setBookId(null); setComplete(false); }}
+          <button onClick={() => { setBookId(null); setPhase('books'); }}
             className="rounded-2xl border border-[var(--line)] px-5 py-3 text-sm hover:border-[var(--accent)]">
             Choose Another Book
           </button>
-          <button onClick={() => startSession(bookId)}
+          <button onClick={() => startSession(bookId!)}
             className="rounded-2xl bg-ink px-5 py-3 text-sm font-medium text-white hover:bg-slate">
             Study Again
           </button>
@@ -147,7 +194,7 @@ export function StudyPackClient() {
     return (
       <div className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-card text-center">
         <p className="text-sm text-[var(--muted)]">No words to study in this book.</p>
-        <button onClick={() => setBookId(null)}
+        <button onClick={() => { setBookId(null); setPhase('books'); }}
           className="mt-4 rounded-2xl border border-[var(--line)] px-5 py-3 text-sm hover:border-[var(--accent)]">
           Back
         </button>
@@ -176,7 +223,7 @@ export function StudyPackClient() {
             style={{ width: `${((currentIndex + 1) / session.words.length) * 100}%` }} />
         </div>
         <span className="text-sm text-[var(--muted)]">{currentIndex + 1}/{session.words.length}</span>
-        <button onClick={() => setBookId(null)} className="text-sm text-[var(--muted)] underline hover:text-ink">Exit</button>
+        <button onClick={() => { setBookId(null); setPhase('books'); }} className="text-sm text-[var(--muted)] underline hover:text-ink">Exit</button>
       </div>
 
       {/* Pack header */}
@@ -228,7 +275,7 @@ function StudyCard({ word, isFlipped, onFlip }: {
   return (
     <div
       onClick={onFlip}
-      className={`cursor-pointer rounded-[1.75rem] border p-6 shadow-card transition min-h-[200px] flex flex-col items-center justify-center text-center ${borderColor} ${isFlipped ? 'bg-white' : 'bg-[var(--surface)] hover:shadow-lg'}`}
+      className={`cursor-pointer rounded-[1.75rem] border p-5 shadow-card transition min-h-[200px] flex flex-col items-center justify-center text-center ${borderColor} ${isFlipped ? 'bg-white' : 'bg-[var(--surface)] hover:shadow-lg'}`}
     >
       {!isFlipped ? (
         <>
@@ -240,24 +287,88 @@ function StudyCard({ word, isFlipped, onFlip }: {
           <p className="mt-4 text-xs text-[var(--muted)]">Tap to reveal</p>
         </>
       ) : (
-        <div className="space-y-2">
-          <p className="text-2xl font-serif font-semibold text-ink">{word.lemma}</p>
-          {word.phonetic && <p className="text-sm text-[var(--muted)]">{word.phonetic}</p>}
-          {word.partOfSpeech && (
-            <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-[var(--muted)]">{word.partOfSpeech}</span>
-          )}
+        <div className="space-y-1.5 max-h-[360px] overflow-y-auto w-full text-left px-1">
+          {/* Header: word + phonetic + POS */}
+          <div className="text-center">
+            <p className="text-xl font-serif font-semibold text-ink">{word.lemma}</p>
+            {word.phonetic && <p className="text-xs text-[var(--muted)]">{word.phonetic}</p>}
+            <div className="flex items-center justify-center gap-2 mt-1">
+              {word.partOfSpeech && (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-[var(--muted)]">{word.partOfSpeech}</span>
+              )}
+              {word.cefrLevel && (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-[var(--muted)]">{word.cefrLevel}</span>
+              )}
+            </div>
+          </div>
+
+          {/* Chinese + English definition */}
           {word.chineseGloss && (
-            <p className="text-xl font-medium text-[var(--accent)]">{word.chineseGloss}</p>
+            <p className="text-lg font-medium text-[var(--accent)] text-center">{word.chineseGloss}</p>
           )}
+          {word.englishDefinition && (
+            <p className="text-xs text-[var(--muted)] text-center italic">{word.englishDefinition}</p>
+          )}
+
+          {/* Example sentence */}
           {word.exampleSentence && (
-            <p className="text-xs italic text-[var(--muted)] max-w-xs mx-auto">
-              &ldquo;{word.exampleSentence}&rdquo;
-            </p>
+            <div className="rounded-xl bg-slate-50 px-3 py-2 mt-1">
+              <p className="text-xs text-[var(--muted)] uppercase tracking-wider">Example</p>
+              <p className="text-xs italic text-ink mt-0.5">&ldquo;{word.exampleSentence}&rdquo;</p>
+            </div>
           )}
-          <p className="text-xs text-[var(--muted)] italic">{word.whyTogether}</p>
-          <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs ${word.role === 'target' ? 'bg-[var(--accent)]/10 text-[var(--accent)]' : 'bg-slate-100 text-[var(--muted)]'}`}>
-            {word.roleLabel}
-          </span>
+
+          {/* Collocations */}
+          {word.collocations && word.collocations.length > 0 && (
+            <div className="rounded-xl bg-blue-50/50 px-3 py-2">
+              <p className="text-xs text-blue-600 uppercase tracking-wider">Collocations</p>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {word.collocations.slice(0, 4).map((c, i) => (
+                  <span key={i} className="rounded-full bg-white/70 px-2 py-0.5 text-xs text-ink">{c}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Confusables */}
+          {word.confusables && word.confusables.length > 0 && (
+            <div className="rounded-xl bg-amber-50/50 px-3 py-2">
+              <p className="text-xs text-amber-600 uppercase tracking-wider">Watch Out For</p>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {word.confusables.slice(0, 4).map((c, i) => (
+                  <span key={i} className="rounded-full bg-white/70 px-2 py-0.5 text-xs text-ink">{c}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Topic tags */}
+          {word.topicTags && word.topicTags.length > 0 && (
+            <div className="flex flex-wrap gap-1 justify-center mt-1">
+              {word.topicTags.map((t, i) => (
+                <span key={i} className="rounded-full bg-[var(--accent)]/10 px-2 py-0.5 text-xs text-[var(--accent)]">{t}</span>
+              ))}
+            </div>
+          )}
+
+          {/* Usage scene tags */}
+          {word.usageSceneTags && word.usageSceneTags.length > 0 && (
+            <div className="flex flex-wrap gap-1 justify-center">
+              {word.usageSceneTags.map((s, i) => (
+                <span key={i} className="rounded-full bg-purple-50 px-2 py-0.5 text-xs text-purple-600">{s}</span>
+              ))}
+            </div>
+          )}
+
+          {/* Why this word together */}
+          <p className="text-xs text-[var(--muted)] italic text-center mt-1">{word.whyTogether}</p>
+
+          {/* Role badge */}
+          <div className="text-center">
+            <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs ${word.role === 'target' ? 'bg-[var(--accent)]/10 text-[var(--accent)]' : 'bg-slate-100 text-[var(--muted)]'}`}>
+              {word.roleLabel}
+            </span>
+          </div>
         </div>
       )}
     </div>

@@ -3,18 +3,22 @@
 import Link from 'next/link';
 import { useState, useCallback } from 'react';
 import { useStudyBooksQuery, useStudySessionQuery, useSubmitFeedbackMutation } from '../../lib/api/studies';
-import type { WordBook, StudySessionWord } from '../../lib/api/studies';
+import type { WordBook, StudySessionWord, TestResult } from '../../lib/api/studies';
+import { TestPhase } from './test-phase';
 
 const FAMILIARITY_LABELS: Record<number, string> = {
   0: 'New', 1: 'Learning', 2: 'Familiar', 3: 'Known', 4: 'Mastered'
 };
 
+type Phase = 'books' | 'learning' | 'testing' | 'complete';
+
 export function StudyClient() {
   const [selectedBook, setSelectedBook] = useState<string | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
-  const [sessionComplete, setSessionComplete] = useState(false);
+  const [phase, setPhase] = useState<Phase>('books');
   const [feedbackStats, setFeedbackStats] = useState({ forgot: 0, fuzzy: 0, knew: 0, mastered: 0 });
+  const [testResults, setTestResults] = useState<TestResult[] | null>(null);
 
   const { data: booksData, isLoading: booksLoading } = useStudyBooksQuery();
   const { data: session, isLoading: sessionLoading } = useStudySessionQuery(selectedBook ?? '');
@@ -24,8 +28,9 @@ export function StudyClient() {
     setSelectedBook(bookId);
     setCurrentIndex(0);
     setShowAnswer(false);
-    setSessionComplete(false);
+    setPhase('learning');
     setFeedbackStats({ forgot: 0, fuzzy: 0, knew: 0, mastered: 0 });
+    setTestResults(null);
   };
 
   const currentWord: StudySessionWord | undefined = session?.words?.[currentIndex];
@@ -38,7 +43,8 @@ export function StudyClient() {
       setFeedbackStats((prev) => ({ ...prev, [feedback]: prev[feedback] + 1 }));
 
       if (currentIndex + 1 >= (session?.words?.length ?? 0)) {
-        setSessionComplete(true);
+        // All words reviewed → enter test phase
+        setPhase('testing');
       } else {
         setCurrentIndex((i) => i + 1);
         setShowAnswer(false);
@@ -48,7 +54,7 @@ export function StudyClient() {
   );
 
   // Book selection screen
-  if (!selectedBook) {
+  if (phase === 'books' || !selectedBook) {
     return (
       <div className="space-y-6">
         {booksLoading ? (
@@ -102,9 +108,26 @@ export function StudyClient() {
     );
   }
 
+  // Test phase
+  if (phase === 'testing' && session) {
+    return (
+      <TestPhase
+        words={session.words}
+        onComplete={(results) => {
+          setTestResults(results);
+          setPhase('complete');
+        }}
+        onExit={() => setPhase('complete')}
+      />
+    );
+  }
+
   // Session complete screen
-  if (sessionComplete) {
+  if (phase === 'complete') {
     const total = feedbackStats.forgot + feedbackStats.fuzzy + feedbackStats.knew + feedbackStats.mastered;
+    const testPassed = testResults?.filter((r) => r.correct).length ?? 0;
+    const testTotal = testResults?.length ?? 0;
+
     return (
       <div className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-card text-center">
         <h2 className="text-2xl font-semibold text-ink">Session Complete!</h2>
@@ -117,15 +140,35 @@ export function StudyClient() {
           <FeedbackStat label="Mastered" count={feedbackStats.mastered} color="text-green-600" bg="bg-green-50" />
         </div>
 
+        {/* Test results summary */}
+        {testResults && testResults.length > 0 && (
+          <div className="mt-4 rounded-2xl border border-[var(--line)] bg-white/70 p-4">
+            <p className="text-sm font-medium text-ink">Test Results</p>
+            <div className="mt-2 flex justify-center gap-6">
+              <p className="text-sm text-green-600">
+                <span className="font-semibold">{testPassed}</span> correct
+              </p>
+              <p className="text-sm text-red-600">
+                <span className="font-semibold">{testTotal - testPassed}</span> incorrect
+              </p>
+            </div>
+            {testTotal - testPassed > 0 && (
+              <p className="mt-2 text-xs text-[var(--muted)]">
+                Incorrect words have been sent back for review
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="mt-8 flex justify-center gap-3">
           <button
-            onClick={() => startSession(selectedBook)}
+            onClick={() => startSession(selectedBook!)}
             className="rounded-2xl bg-ink px-5 py-3 text-sm font-medium text-white transition hover:bg-slate"
           >
             Study Again
           </button>
           <button
-            onClick={() => setSelectedBook(null)}
+            onClick={() => { setSelectedBook(null); setPhase('books'); }}
             className="rounded-2xl border border-[var(--line)] px-5 py-3 text-sm transition hover:border-[var(--accent)]"
           >
             Choose Another Book
@@ -162,7 +205,7 @@ export function StudyClient() {
             Add Words
           </Link>
           <button
-            onClick={() => setSelectedBook(null)}
+            onClick={() => { setSelectedBook(null); setPhase('books'); }}
             className="rounded-2xl border border-[var(--line)] px-5 py-3 text-sm transition hover:border-[var(--accent)]"
           >
             Back
@@ -187,7 +230,7 @@ export function StudyClient() {
           {currentIndex + 1}/{session.words.length}
         </span>
         <button
-          onClick={() => setSelectedBook(null)}
+          onClick={() => { setSelectedBook(null); setPhase('books'); }}
           className="text-sm text-[var(--muted)] underline hover:text-ink"
         >
           Exit

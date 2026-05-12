@@ -50,21 +50,30 @@ export class AppService {
 
     const words = await this.prisma.userWord.findMany({
       where: { userId },
-      select: { familiarity: true, lastReviewedAt: true }
+      select: { familiarity: true, lastReviewedAt: true, lastTestedAt: true, masteryDimensions: true }
     });
 
-    const intervals: Record<number, number> = { 1: 1, 2: 3, 3: 7, 4: 14 };
+    const baseIntervals: Record<number, number> = { 1: 1, 2: 2, 3: 5, 4: 10 };
     const now = new Date();
     let dueReview = 0;
+    let totalTested = 0;
+    let totalUntested = 0;
 
     for (const w of words) {
-      const interval = intervals[w.familiarity] ?? 7;
+      const mastery = (w.masteryDimensions as Record<string, number> | null) ?? {};
+      const produceLevel = mastery.produce ?? 0;
+      const testPenalty = produceLevel === 0 ? 0.5 : produceLevel === 1 ? 0.7 : 1.0;
+      const interval = Math.max(1, Math.round((baseIntervals[w.familiarity] ?? 5) * testPenalty));
+
       const daysSince = w.lastReviewedAt
         ? Math.floor((now.getTime() - w.lastReviewedAt.getTime()) / (1000 * 60 * 60 * 24))
         : null;
       if (daysSince === null || daysSince >= interval) {
         dueReview++;
       }
+
+      if (w.lastTestedAt) totalTested++;
+      else totalUntested++;
     }
 
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -74,8 +83,10 @@ export class AppService {
     const todayReviewed = await this.prisma.userWord.count({
       where: { userId, lastReviewedAt: { gte: todayStart } }
     });
+    const todayTested = await this.prisma.userWord.count({
+      where: { userId, lastTestedAt: { gte: todayStart } }
+    });
 
-    // System lexicon stats
     const systemLexiconCount = await this.prisma.lexeme.count({
       where: { isCoreBookWord: true }
     });
@@ -93,7 +104,12 @@ export class AppService {
       daily: {
         newWords: todayNew,
         reviewed: todayReviewed,
+        tested: todayTested,
         remaining: Math.max(0, dueReview - todayReviewed)
+      },
+      test: {
+        tested: totalTested,
+        untested: totalUntested
       },
       system: {
         lexiconTotal: systemLexiconCount,

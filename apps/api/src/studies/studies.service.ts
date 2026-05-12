@@ -35,13 +35,34 @@ export type StudySession = {
 export type FeedbackInput = {
   lexemeId: string;
   feedback: 'forgot' | 'fuzzy' | 'knew' | 'mastered';
+  sourceContext?: string;
+  sourceId?: string;
 };
 
+export type TestAnswerInput = {
+  lexemeId: string;
+  userAnswer: string;
+  correctAnswer: string;
+};
+
+export type TestResult = {
+  lexemeId: string;
+  lemma: string;
+  correct: boolean;
+  userAnswer: string;
+  correctAnswer: string;
+  newFamiliarity: number;
+  masteryDimensions: { recognize: number; produce: number };
+};
+
+// Passive review familiarity adjustments — conservative.
+// "knew/mastered" in passive review = "ready for test", not fully mastered.
+// The test phase (submitTestAnswer) is what solidifies mastery.
 const FAMILIARITY_ADJUST: Record<string, number> = {
   forgot: -1,
   fuzzy: 0,
   knew: 1,
-  mastered: 2,
+  mastered: 1,
 };
 
 @Injectable()
@@ -251,6 +272,115 @@ export class StudiesService {
     });
 
     return { success: true, newFamiliarity };
+  }
+
+  async submitTestAnswer(input: TestAnswerInput): Promise<TestResult> {
+    const owner = await this.ensureOwner();
+    const correct = this.checkAnswer(input.userAnswer, input.correctAnswer);
+
+    let userWord = await this.prisma.userWord.findFirst({
+      where: { userId: owner.id, lexemeId: input.lexemeId }
+    });
+
+    if (!userWord) {
+      userWord = await this.prisma.userWord.create({
+        data: { userId: owner.id, lexemeId: input.lexemeId, familiarity: 1 }
+      });
+    }
+
+    const mastery = (userWord.masteryDimensions as Record<string, number>) ?? {};
+    if (!mastery.recognize) mastery.recognize = 0;
+    if (!mastery.produce) mastery.produce = 0;
+
+    let newFamiliarity = userWord.familiarity;
+
+    if (correct) {
+      // Test passed: advance mastery
+      mastery.produce = Math.min(4, (mastery.produce as number) + 1);
+      mastery.recognize = Math.min(4, (mastery.recognize as number) + 1);
+      newFamiliarity = Math.min(4, userWord.familiarity + 1);
+    } else {
+      // Test failed: send back to learning
+      mastery.produce = Math.max(0, (mastery.produce as number) - 1);
+      newFamiliarity = Math.max(1, userWord.familiarity - 1);
+    }
+
+    await this.prisma.userWord.update({
+      where: { id: userWord.id },
+      data: {
+        familiarity: newFamiliarity,
+        lastReviewedAt: new Date(),
+        lastTestedAt: new Date(),
+        masteryDimensions: mastery as any
+      }
+    });
+
+    const lexeme = await this.prisma.lexeme.findUnique({ where: { id: input.lexemeId } });
+
+    return {
+      lexemeId: input.lexemeId,
+      lemma: lexeme?.lemma ?? input.correctAnswer,
+      correct,
+      userAnswer: input.userAnswer,
+      correctAnswer: input.correctAnswer,
+      newFamiliarity,
+      masteryDimensions: { recognize: mastery.recognize as number, produce: mastery.produce as number }
+    };
+  }
+
+  async submitTestBatch(answers: TestAnswerInput[]): Promise<{ results: TestResult[]; passedCount: number; totalCount: number }> {
+    const results: TestResult[] = [];
+    for (const answer of answers) {
+      const result = await this.submitTestAnswer(answer);
+      results.push(result);
+    }
+    return {
+      results,
+      passedCount: results.filter((r) => r.correct).length,
+      totalCount: results.length
+    };
+  }
+
+  private checkAnswer(userAnswer: string, correctAnswer: string): boolean {
+    const normalize = (s: string) =>
+      s.trim().toLowerCase().replace(/[^a-z-']/g, '');
+
+    const user = normalize(userAnswer);
+    const correct = normalize(correctAnswer);
+
+    if (!user || !correct) return false;
+
+    // Exact match
+    if (user === correct) return true;
+
+    // Handle multi-word answers: check if all correct words are present
+    const correctWords = correct.split(/[^a-z-']+/).filter(Boolean);
+    const userWords = user.split(/[^a-z-']+/).filter(Boolean);
+
+    if (correctWords.length > 1) {
+      const matched = correctWords.filter((cw) => userWords.includes(cw));
+      return matched.length >= correctWords.length * 0.8; // 80% word match for phrases
+    }
+
+    // Levenshtein distance for single-word answers (allow 1 char error)
+    const distance = this.levenshtein(user, correct);
+    return distance <= 1 && user.length >= 3; // 1 char off, but word must be >2 chars
+  }
+
+  private levenshtein(a: string, b: string): number {
+    const m = a.length;
+    const n = b.length;
+    const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        dp[i][j] = a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      }
+    }
+    return dp[m][n];
   }
 
   private async getDueCount(userId: string): Promise<number> {

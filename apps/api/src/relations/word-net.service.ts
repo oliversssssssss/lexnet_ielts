@@ -48,10 +48,15 @@ export type StudyPack = {
   generatedFromId?: string;
 };
 
+function jsonStrArr(val: unknown): string[] {
+  return Array.isArray(val) ? (val as unknown as string[]) : [];
+}
+
 export type StudyPackWord = {
   lexemeId: string;
   lemma: string;
   chineseGloss: string | null;
+  englishDefinition: string | null;
   partOfSpeech: string | null;
   phonetic: string | null;
   exampleSentence: string | null;
@@ -63,6 +68,10 @@ export type StudyPackWord = {
   isUserWord: boolean;
   familiarity: number;
   wordId: string | null;
+  collocations: string[];
+  confusables: string[];
+  topicTags: string[];
+  usageSceneTags: string[];
 };
 
 // ─── Semantic Function Groups ───────────────────────────────────────────────
@@ -200,12 +209,17 @@ export class WordNetService {
     // 1. Target word
     packWords.push({
       lexemeId: lexeme.id, lemma: lexeme.lemma,
-      chineseGloss: lexeme.chineseGloss, partOfSpeech: lexeme.partOfSpeech,
-      phonetic: lexeme.phonetic, exampleSentence: lexeme.exampleSentence,
+      chineseGloss: lexeme.chineseGloss, englishDefinition: lexeme.englishDefinition,
+      partOfSpeech: lexeme.partOfSpeech, phonetic: lexeme.phonetic,
+      exampleSentence: lexeme.exampleSentence,
       cefrLevel: lexeme.cefrLevel, sourceBookType: lexeme.sourceBookType,
       role: 'target', roleLabel: 'Target Word',
       whyTogether: `Core word from ${TOPIC_GROUPS[primaryTopic] ?? primaryTopic}`,
-      isUserWord: false, familiarity: 0, wordId: null
+      isUserWord: false, familiarity: 0, wordId: null,
+      collocations: jsonStrArr(lexeme.collocationsData),
+      confusables: jsonStrArr(lexeme.confusablesData),
+      topicTags: jsonStrArr(lexeme.topicTags),
+      usageSceneTags: jsonStrArr(lexeme.usageSceneTags),
     });
 
     // 2. Topic sibling — pick best scored from topic/semantic_function
@@ -481,11 +495,17 @@ export class WordNetService {
     const lex = candidate.lexeme;
     return {
       lexemeId: lex.id, lemma: lex.lemma,
-      chineseGloss: lex.chineseGloss ?? null, partOfSpeech: lex.partOfSpeech ?? null,
+      chineseGloss: lex.chineseGloss ?? null,
+      englishDefinition: lex.englishDefinition ?? null,
+      partOfSpeech: lex.partOfSpeech ?? null,
       phonetic: lex.phonetic ?? null, exampleSentence: lex.exampleSentence ?? null,
       cefrLevel: lex.cefrLevel ?? null, sourceBookType: lex.sourceBookType ?? null,
       role, roleLabel, whyTogether,
-      isUserWord: false, familiarity: 0, wordId: null
+      isUserWord: false, familiarity: 0, wordId: null,
+      collocations: jsonStrArr(lex.collocationsData),
+      confusables: jsonStrArr(lex.confusablesData),
+      topicTags: jsonStrArr(lex.topicTags),
+      usageSceneTags: jsonStrArr(lex.usageSceneTags),
     };
   }
 
@@ -560,6 +580,7 @@ export class WordNetService {
       lexemeId: sibling.id,
       lemma: sibling.lemma,
       chineseGloss: sibling.chineseGloss,
+      englishDefinition: sibling.englishDefinition,
       partOfSpeech: sibling.partOfSpeech,
       phonetic: sibling.phonetic,
       exampleSentence: sibling.exampleSentence,
@@ -570,7 +591,11 @@ export class WordNetService {
       whyTogether: `Both belong to "${TOPIC_GROUPS[primaryTopic] ?? primaryTopic}" — learn together to build topic vocabulary`,
       isUserWord: false,
       familiarity: 0,
-      wordId: null
+      wordId: null,
+      collocations: jsonStrArr(sibling.collocationsData),
+      confusables: jsonStrArr(sibling.confusablesData),
+      topicTags: jsonStrArr(sibling.topicTags),
+      usageSceneTags: jsonStrArr(sibling.usageSceneTags),
     };
   }
 
@@ -599,6 +624,7 @@ export class WordNetService {
       lexemeId: sub.id,
       lemma: sub.lemma,
       chineseGloss: sub.chineseGloss,
+      englishDefinition: sub.englishDefinition,
       partOfSpeech: sub.partOfSpeech,
       phonetic: sub.phonetic,
       exampleSentence: sub.exampleSentence,
@@ -611,7 +637,11 @@ export class WordNetService {
         : `Alternative expression for "${lexeme.lemma}" in different contexts`,
       isUserWord: false,
       familiarity: 0,
-      wordId: null
+      wordId: null,
+      collocations: jsonStrArr(sub.collocationsData),
+      confusables: jsonStrArr(sub.confusablesData),
+      topicTags: jsonStrArr(sub.topicTags),
+      usageSceneTags: jsonStrArr(sub.usageSceneTags),
     };
   }
 
@@ -637,6 +667,7 @@ export class WordNetService {
         lexemeId: confusable.id,
         lemma: confusable.lemma,
         chineseGloss: confusable.chineseGloss,
+        englishDefinition: confusable.englishDefinition,
         partOfSpeech: confusable.partOfSpeech,
         phonetic: confusable.phonetic,
         exampleSentence: confusable.exampleSentence,
@@ -647,7 +678,11 @@ export class WordNetService {
         whyTogether: `Compare with "${confusable.lemma}" — similar usage but different meaning/context`,
         isUserWord: false,
         familiarity: 0,
-        wordId: null
+        wordId: null,
+        collocations: jsonStrArr(confusable.collocationsData),
+        confusables: jsonStrArr(confusable.confusablesData),
+        topicTags: jsonStrArr(confusable.topicTags),
+        usageSceneTags: jsonStrArr(confusable.usageSceneTags),
       };
     }
 
@@ -659,6 +694,7 @@ export class WordNetService {
       lexemeId: '',
       lemma: '(no match found)',
       chineseGloss: null,
+      englishDefinition: null,
       partOfSpeech: null,
       phonetic: null,
       exampleSentence: null,
@@ -669,7 +705,11 @@ export class WordNetService {
       whyTogether,
       isUserWord: false,
       familiarity: 0,
-      wordId: null
+      wordId: null,
+      collocations: [],
+      confusables: [],
+      topicTags: [],
+      usageSceneTags: [],
     };
   }
 }

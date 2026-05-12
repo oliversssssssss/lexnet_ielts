@@ -37,8 +37,14 @@ export function listStudyBooks() {
   return apiClient<{ books: WordBook[] }>('studies/books', { method: 'GET' });
 }
 
-export function getStudySession(bookId: string) {
-  return apiClient<StudySession>(`studies/session/${bookId}`, { method: 'GET' });
+export function getStudySession(bookId: string, newWordsLimit?: number, reviewLimit?: number) {
+  return apiClient<StudySession>(`studies/session/${bookId}`, {
+    method: 'GET',
+    query: {
+      ...(newWordsLimit !== undefined ? { newWordsLimit } : {}),
+      ...(reviewLimit !== undefined ? { reviewLimit } : {})
+    }
+  });
 }
 
 export function submitFeedback(input: { lexemeId: string; feedback: 'forgot' | 'fuzzy' | 'knew' | 'mastered' }) {
@@ -67,6 +73,66 @@ export function useSubmitFeedbackMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: submitFeedback,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['study-books'] });
+      queryClient.invalidateQueries({ queryKey: ['review'] });
+    }
+  });
+}
+
+// ─── Test Phase ───
+
+export type TestAnswerInput = {
+  lexemeId: string;
+  userAnswer: string;
+  correctAnswer: string;
+};
+
+export type TestResult = {
+  lexemeId: string;
+  lemma: string;
+  correct: boolean;
+  userAnswer: string;
+  correctAnswer: string;
+  newFamiliarity: number;
+  masteryDimensions: { recognize: number; produce: number };
+};
+
+export type TestBatchResponse = {
+  results: TestResult[];
+  passedCount: number;
+  totalCount: number;
+};
+
+export function submitTestAnswer(input: TestAnswerInput) {
+  return apiClient<TestResult>('studies/submit-test', {
+    method: 'POST',
+    json: input
+  });
+}
+
+export function submitTestBatch(answers: TestAnswerInput[]) {
+  return apiClient<TestBatchResponse>('studies/submit-test-batch', {
+    method: 'POST',
+    json: { answers }
+  });
+}
+
+export function useSubmitTestMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: submitTestAnswer,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['study-books'] });
+      queryClient.invalidateQueries({ queryKey: ['review'] });
+    }
+  });
+}
+
+export function useSubmitTestBatchMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: submitTestBatch,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['study-books'] });
       queryClient.invalidateQueries({ queryKey: ['review'] });

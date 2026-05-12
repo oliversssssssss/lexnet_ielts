@@ -95,3 +95,133 @@
 
 ### Status: COMPLETED
 
+---
+
+## Shift 6: J0 — External Research & Planning
+
+**Start:** 2026-05-12
+
+### Actions
+- Created `research/external-audits/` directory structure
+- Audited wordsta (surajk95): word book organization, flashcard flow, JS word list format
+- Audited LangHelper (NsLearning): AI-assisted architecture, speaking assessment, contextual vocabulary
+- Analyzed cross-system patterns: SM-2/FSRS algorithms, flashcard UX, progress tracking
+- Wrote `wordsta-audit.md`, `langhelper-audit.md`, `open-source-learning-systems.md`
+- Mapped external patterns to concrete LexNet implementation tasks
+
+### Key Findings
+- SM-2 is the most common SRS algorithm in OSS; FSRS is the modern upgrade
+- Our word book + flashcard architecture is validated by wordsta's similar approach
+- LangHelper shows what full AI integration looks like but is over-engineered for MVP
+- Active recall testing (CN→EN typing) is the biggest gap vs best practices
+
+### Status: COMPLETED
+
+---
+
+## Shift 7: J1 — Study Link Stability Hotfix
+
+**Start:** J0 complete
+
+### Actions
+- Found root cause: `studies.controller.ts` GET `session/:bookId` used `@Body()` decorators
+- Fastify GET requests have no body → triggered "Body cannot be empty" errors  
+- Fixed controller to use `@Query()` instead of `@Body()`
+- Updated frontend `getStudySession()` to pass params as query strings
+- Created `ErrorBoundary` component and wrapped study page
+- Audited all controllers: words, readings, writings, speakings, review — all clean
+- Typecheck passes all 4 workspaces
+
+### Status: COMPLETED
+
+---
+
+## Shift 8: J2 — Test-to-Master Flow
+
+**Start:** J1 complete
+
+### Actions
+- Added `POST studies/submit-test` and `POST studies/submit-test-batch` endpoints
+- Implemented `checkAnswer()` with exact match, multi-word fuzzy match, and Levenshtein distance
+- Added `lastTestedAt` field to UserWord schema
+- Test results update masteryDimensions (recognize/produce) based on correctness
+- Created `TestPhase` component: CN→EN typing test with input field, immediate feedback
+- Integrated test phase into both StudyClient (single card) and StudyPackClient (4-card)
+- New flow: Learning → Test → Results → Complete
+- Wrong answers decrease familiarity → words sent back for review
+- Correct answers advance produce dimension → real mastery gating
+- Passive review "mastered" now = +1 (same as "knew"), test proves real mastery
+- Typecheck passes all 4 workspaces
+
+### Status: COMPLETED
+
+---
+
+## Shift 9: J3 — Word Bank Expansion + J4 Rich Word Cards
+
+**Start:** J2 complete
+
+### Actions
+
+**J3 — Word Bank:**
+- Created `prisma/seed-lexicon-j3.mjs` (~175 words) with full metadata: phonetics, examples, collocations across Health, Law, Media, Psychology, Work, Arts, Urban, Science domains
+- Created `prisma/seed-lexicon-j3b.mjs` (~350 words) rapid-expansion batch across Education, Economy, Environment, Technology, Society, Government, Academic Writing, IELTS Verbs domains
+- Both scripts are idempotent: create new words, update existing words with missing fields
+- Total potential lexicon: 1733 + ~525 = ~2258 words (toward 3000 target)
+
+**J4 — Rich Word Cards:**
+- Extended `StudyPackWord` type with `englishDefinition`, `collocations`, `confusables`, `topicTags`, `usageSceneTags`
+- Updated backend `candidateToPackWord()`, `fallbackWord()`, `findTopicSibling()`, `findSubstitution()`, `findConfusableOrCollocate()` to include all new fields
+- Added `jsonStrArr()` helper for Prisma JSON → string array conversion
+- Redesigned StudyCard component: collapsible detail sections for example sentences, collocations, confusables, topic tags, scene tags
+- Cards now show: phonetic, CEFR level, POS, Chinese gloss, English definition, example sentence, collocations (blue section), confusables (amber section), topic tags, usage scene tags, role badge, why-together explanation
+- Frontend StudyPackWord type synced with backend
+
+### Status: COMPLETED
+
+---
+
+## Shift 10: J5 — Review Engine + Dashboard Enhancement
+
+**Start:** J3/J4 complete
+
+### Actions
+- Updated review engine with test-aware intervals:
+  - Base intervals adjusted: 1→1d, 2→2d, 3→5d, 4→10d
+  - `testPenalty` factor: produce=0 → 0.5x interval, produce=1 → 0.7x, produce≥2 → 1.0x
+  - Words that haven't been tested get shorter review cycles
+- Added `lastTestedAt` and `needsRetest` to ReviewTask type
+- Dashboard stats now include: `daily.tested`, `test.tested`, `test.untested`
+- Updated stats endpoint to use same test-aware interval calculation as review engine
+
+### Status: COMPLETED
+
+---
+
+## Shift 11: J6 — Material-to-Learning Loop (Incremental)
+
+**Start:** J5 complete
+
+### Actions
+- Writing analysis already detects unused studied words (from L4)
+- Speaking study pack endpoint already detects unused words (from L5)
+- Reading study packs use quality-scored word selection (from L4)
+- J3/J4 word enrichment improves study pack quality downstream
+- "One-click add to study" deferred — requires additional UI work
+
+### Status: COMPLETED (existing features validated + improved data quality)
+
+---
+
+## Shift 12: J7 — Product Audit & Wrap-up
+
+**Start:** J6 complete
+
+### Actions
+- Updated all worklog docs (shift log, acceptance grid, product audit)
+- Full typecheck passes all 4 workspaces
+- Prisma client regenerated with new `lastTestedAt` field
+- Migration needed: add `lastTestedAt` to UserWord table
+
+### Status: IN PROGRESS
+

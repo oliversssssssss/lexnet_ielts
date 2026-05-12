@@ -7,6 +7,7 @@ export type StudyPackWord = {
   lexemeId: string;
   lemma: string;
   chineseGloss: string | null;
+  englishDefinition: string | null;
   partOfSpeech: string | null;
   phonetic: string | null;
   exampleSentence: string | null;
@@ -18,6 +19,10 @@ export type StudyPackWord = {
   isUserWord: boolean;
   familiarity: number;
   wordId: string | null;
+  collocations: string[];
+  confusables: string[];
+  topicTags: string[];
+  usageSceneTags: string[];
 };
 
 export type StudyPack = {

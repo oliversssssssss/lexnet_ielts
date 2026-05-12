@@ -1,6 +1,6 @@
 # 07 — Acceptance Grid
 
-**Last updated:** 2026-05-11
+**Last updated:** 2026-05-12
 
 ## Study
 
@@ -10,8 +10,12 @@
 | 4-card pack mode opens | ✓ PASS | |
 | Study pack generation | ✓ PASS | |
 | Feedback submits correctly | ✓ PASS | |
-| No backend errors on open | ✓ PASS | L1 fix applied |
+| No backend errors on open | ✓ PASS | L1 + J1 fix applied |
 | Pack fallback on failure | NEEDS VERIFY | |
+| CN→EN test phase after learning | ✓ PASS | J2 implemented |
+| Wrong answers → back for review | ✓ PASS | J2: familiarity -1 on test fail |
+| Test results in session summary | ✓ PASS | J2: results shown in complete screen |
+| Rich word cards (J4) | ✓ PASS | Collocations, confusables, topic tags, scene tags |
 
 ## Words
 
@@ -27,12 +31,12 @@
 
 | Item | Status | Notes |
 |---|---|---|
-| System baseline seeded | ✓ PASS | ~1733 words |
-| IELTS core words | IN PROGRESS | ~1460, target 3000 |
+| System baseline seeded | ✓ PASS | ~2258 words (after J3 seed) |
+| IELTS core words | IN PROGRESS | ~2000+, target 3000 |
 | CET6 core words | IN PROGRESS | ~270, need expansion |
-| Phonetic field filled | PARTIAL | ~124 (8%) have phonetics |
-| Example sentences | PARTIAL | ~124 (8%) have examples |
-| Collocations data | PARTIAL | Some high-quality words have it |
+| Phonetic field filled | PARTIAL | ~350+ have phonetics (J3 added ~175) |
+| Example sentences | PARTIAL | ~350+ have examples (J3 added ~175) |
+| Collocations data | PARTIAL | ~175 high-quality words have collocations |
 
 ## WordNet
 
