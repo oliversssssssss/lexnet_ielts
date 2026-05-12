@@ -246,13 +246,13 @@ export function StudyPackClient() {
       {/* Pack-level feedback */}
       <div className="grid grid-cols-4 gap-3">
         <FeedbackBtn label="Forgot" shortcut="1" color="bg-red-50 border-red-200 text-red-700 hover:bg-red-100"
-          onClick={() => handlePackFeedback('forgot')} />
+          hint="Didn't know most of these words" onClick={() => handlePackFeedback('forgot')} />
         <FeedbackBtn label="Fuzzy" shortcut="2" color="bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
-          onClick={() => handlePackFeedback('fuzzy')} />
-        <FeedbackBtn label="Knew All" shortcut="3" color="bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100"
-          onClick={() => handlePackFeedback('knew')} />
-        <FeedbackBtn label="Mastered" shortcut="4" color="bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
-          onClick={() => handlePackFeedback('mastered')} />
+          hint="Recognized but uncertain" onClick={() => handlePackFeedback('fuzzy')} />
+        <FeedbackBtn label="Know All" shortcut="3" color="bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100"
+          hint="Can recognize all 4 words → ready to test" onClick={() => handlePackFeedback('knew')} />
+        <FeedbackBtn label="Test Ready" shortcut="4" color="bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
+          hint="Can produce all 4 words → enter test phase" onClick={() => handlePackFeedback('mastered')} />
       </div>
 
       <p className="text-center text-xs text-[var(--muted)]">
@@ -375,11 +375,11 @@ function StudyCard({ word, isFlipped, onFlip }: {
   );
 }
 
-function FeedbackBtn({ label, shortcut, color, onClick }: {
-  label: string; shortcut: string; color: string; onClick: () => void;
+function FeedbackBtn({ label, shortcut, color, hint, onClick }: {
+  label: string; shortcut: string; color: string; hint?: string; onClick: () => void;
 }) {
   return (
-    <button onClick={onClick}
+    <button onClick={onClick} title={hint}
       className={`rounded-2xl border px-4 py-4 text-sm font-medium transition ${color}`}>
       <span className="block text-xs opacity-60">{shortcut}</span>
       {label}

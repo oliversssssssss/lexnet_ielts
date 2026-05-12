@@ -110,41 +110,57 @@ export function TestPhase({ words, onComplete, onExit }: Props) {
           <div className="mt-6 grid grid-cols-2 gap-4">
             <div className="rounded-2xl border border-green-200 bg-green-50 p-4">
               <p className="text-3xl font-semibold text-green-700">{passed}</p>
-              <p className="text-xs uppercase tracking-[0.2em] text-green-600">Correct</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-green-600">Passed → Mastery Up</p>
             </div>
             <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
               <p className="text-3xl font-semibold text-red-700">{failed}</p>
-              <p className="text-xs uppercase tracking-[0.2em] text-red-600">Incorrect</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-red-600">Failed → Back to Review</p>
             </div>
           </div>
 
-          {/* Per-word results */}
+          {/* Per-word results with mastery changes */}
           <div className="mt-6 space-y-2 text-left">
             {results.map((r, i) => (
               <div
                 key={i}
-                className={`rounded-xl border px-4 py-3 flex items-center justify-between ${
+                className={`rounded-xl border px-4 py-3 ${
                   r.correct ? 'border-green-200 bg-green-50/50' : 'border-red-200 bg-red-50/50'
                 }`}
               >
-                <div>
+                <div className="flex items-center justify-between">
                   <p className="text-sm font-medium text-ink">{r.lemma}</p>
-                  {!r.correct && (
-                    <p className="text-xs text-[var(--muted)] mt-0.5">
-                      You wrote: <span className="text-red-600">{r.userAnswer}</span>
-                      {' → '}
-                      <span className="text-green-600">{r.correctAnswer}</span>
-                    </p>
-                  )}
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${r.correct ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                    {r.correct ? 'Passed' : 'Back to Review'}
+                  </span>
                 </div>
-                <span className={`text-xs font-medium ${r.correct ? 'text-green-600' : 'text-red-600'}`}>
-                  {r.correct ? 'Correct' : 'Incorrect'}
-                </span>
+                {!r.correct && (
+                  <p className="text-xs text-[var(--muted)] mt-1">
+                    You wrote: <span className="text-red-600 line-through">{r.userAnswer}</span>
+                    {' → '}
+                    <span className="text-green-600 font-medium">{r.correctAnswer}</span>
+                  </p>
+                )}
+                {/* Mastery dimension changes */}
+                <div className="mt-2 flex gap-3 text-xs text-[var(--muted)]">
+                  <span>Recognize: <span className={r.masteryDimensions.recognize > 0 ? 'text-blue-600' : 'text-[var(--muted)]'}>Lv.{r.masteryDimensions.recognize}</span></span>
+                  <span>Produce: <span className={r.masteryDimensions.produce > 0 ? (r.correct ? 'text-green-600' : 'text-red-600') : 'text-[var(--muted)]'}>Lv.{r.masteryDimensions.produce}</span></span>
+                </div>
               </div>
             ))}
           </div>
 
-          <div className="mt-8 flex justify-center gap-3">
+          {failed > 0 && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
+              <p className="text-sm font-medium text-amber-800">
+                {failed} word{failed > 1 ? 's' : ''} sent back to review
+              </p>
+              <p className="text-xs text-amber-600 mt-1">
+                These words will appear more frequently until you pass the test
+              </p>
+            </div>
+          )}
+
+          <div className="mt-6 flex justify-center gap-3">
             {failed > 0 && (
               <button
                 onClick={handleRetryWrong}

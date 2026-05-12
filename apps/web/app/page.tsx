@@ -37,15 +37,19 @@ export default function HomePage() {
             {data.daily && (
               <div className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-card">
                 <h3 className="text-lg font-semibold text-ink">Today's Study Plan</h3>
-                <div className="mt-4 grid grid-cols-3 gap-4">
+                <div className="mt-4 grid grid-cols-4 gap-4">
                   <Link href="/study?book=today-new" className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-center hover:border-blue-300 transition">
                     <p className="text-2xl font-semibold text-blue-700">{data.daily.newWords}</p>
-                    <p className="text-xs uppercase tracking-[0.2em] text-blue-600">New Words</p>
+                    <p className="text-xs uppercase tracking-[0.2em] text-blue-600">New</p>
                   </Link>
                   <Link href="/study?book=today-review" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center hover:border-amber-300 transition">
                     <p className="text-2xl font-semibold text-amber-700">{data.daily.reviewed}</p>
                     <p className="text-xs uppercase tracking-[0.2em] text-amber-600">Reviewed</p>
                   </Link>
+                  <div className="rounded-2xl border border-purple-200 bg-purple-50 p-4 text-center">
+                    <p className="text-2xl font-semibold text-purple-700">{data.daily.tested}</p>
+                    <p className="text-xs uppercase tracking-[0.2em] text-purple-600">Tested</p>
+                  </div>
                   <Link href="/review" className="rounded-2xl border border-green-200 bg-green-50 p-4 text-center hover:border-green-300 transition">
                     <p className="text-2xl font-semibold text-green-700">{data.daily.remaining}</p>
                     <p className="text-xs uppercase tracking-[0.2em] text-green-600">Remaining</p>
@@ -58,6 +62,30 @@ export default function HomePage() {
                   <Link href="/words/new" className="rounded-full border border-[var(--line)] px-5 py-2.5 text-sm hover:border-[var(--accent)] transition">
                     + Add Words
                   </Link>
+                </div>
+              </div>
+            )}
+
+            {/* Test Coverage */}
+            {data.test && (
+              <div className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--surface)] p-6 shadow-card">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-ink">Test Progress</h3>
+                    <p className="mt-1 text-sm text-[var(--muted)]">
+                      {data.test.tested} tested · {data.test.untested} untested
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-3xl font-bold text-[var(--accent)]">
+                      {data.totalWords > 0 ? Math.round((data.test.tested / data.totalWords) * 100) : 0}%
+                    </p>
+                    <p className="text-xs text-[var(--muted)]">Test Coverage</p>
+                  </div>
+                </div>
+                <div className="mt-3 h-2 rounded-full bg-slate-100">
+                  <div className="h-2 rounded-full bg-purple-400 transition-all"
+                    style={{ width: `${data.totalWords > 0 ? Math.min(100, Math.round((data.test.tested / data.totalWords) * 100)) : 0}%` }} />
                 </div>
               </div>
             )}

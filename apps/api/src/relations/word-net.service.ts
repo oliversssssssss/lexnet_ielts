@@ -267,13 +267,18 @@ export class WordNetService {
 
     const filledCount = packWords.filter(w => w.lexemeId).length;
     const topicLabel = TOPIC_GROUPS[primaryTopic] ?? primaryTopic;
+    const relatedLemmas = packWords.slice(1).filter(w => w.lexemeId).map(w => w.lemma).join(', ');
+
+    const description = filledCount >= 4
+      ? `Target: "${lexeme.lemma}" (${topicLabel}) — learn together with "${relatedLemmas}" to build topic vocabulary and substitution skills.`
+      : filledCount >= 3
+      ? `"${lexeme.lemma}" + ${filledCount - 1} related words from ${topicLabel}`
+      : `Learn "${lexeme.lemma}" with related vocabulary`;
 
     return {
       id: `pack-${lexeme.id}-${Date.now()}`,
       label: `Study Pack: ${lexeme.lemma}`,
-      description: filledCount >= 4
-        ? `Master "${lexeme.lemma}" with 3 related words from ${topicLabel}`
-        : `Learn "${lexeme.lemma}" with related vocabulary`,
+      description,
       words: packWords
     };
   }

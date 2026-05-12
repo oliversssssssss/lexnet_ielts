@@ -286,24 +286,28 @@ export function StudyClient() {
             label="Forgot"
             shortcut="1"
             colorClass="bg-red-50 border-red-200 text-red-700 hover:bg-red-100"
+            hint="Didn't know this word at all"
             onClick={() => handleFeedback('forgot')}
           />
           <FeedbackButton
             label="Fuzzy"
             shortcut="2"
             colorClass="bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100"
+            hint="Recognized but uncertain"
             onClick={() => handleFeedback('fuzzy')}
           />
           <FeedbackButton
-            label="Knew"
+            label="Know It"
             shortcut="3"
             colorClass="bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100"
+            hint="I can recognize this word → ready to test"
             onClick={() => handleFeedback('knew')}
           />
           <FeedbackButton
-            label="Mastered"
+            label="Test Ready"
             shortcut="4"
             colorClass="bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
+            hint="I can produce this word → enter test phase"
             onClick={() => handleFeedback('mastered')}
           />
         </div>
@@ -323,16 +327,19 @@ function FeedbackButton({
   label,
   shortcut,
   colorClass,
+  hint,
   onClick
 }: {
   label: string;
   shortcut: string;
   colorClass: string;
+  hint?: string;
   onClick: () => void;
 }) {
   return (
     <button
       onClick={onClick}
+      title={hint}
       className={`rounded-2xl border px-4 py-4 text-sm font-medium transition ${colorClass}`}
     >
       <span className="block text-xs opacity-60">{shortcut}</span>

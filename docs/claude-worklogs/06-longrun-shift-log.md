@@ -256,3 +256,97 @@ Then restart API and verify `/api/stats` returns without error.
 
 ### Status: MIGRATION CREATED, AWAITS DB TO APPLY
 
+---
+
+## Shift 14: Research Round 2 — Local recite_systems + GitHub Survey v2
+
+**Start:** 2026-05-13
+
+### Actions
+- Audited `recite_systems/IELTS-Anki-Cards-Generator` (AGPL-3.0):
+  - Cambridge Dictionary scraping pipeline → model for batch word enrichment
+  - 3610 words in words.txt available for lexicon expansion
+  - Worker-thread parallel fetching pattern noted
+  - AGPL code NOT copied; architecture patterns borrowed only
+- Audited `recite_systems/LangHelper` (MIT):
+  - Speaking assessment workflow (question-by-question IELTS simulation)
+  - Dual assessment API pattern (SpeechSuper + iFlytek)
+  - TTS/STT architecture noted (deferred for future)
+  - MIT license — safe to borrow ideas
+- Defined 7-dimension scoring framework (A–G) for all project audits
+- GitHub survey v2: identified 10 new OSS systems:
+  - **Spell** (ISC, 28/35): SRS + typing test + massed practice drilling
+  - **TypeWords** (GPL-3.0, 28/35): 4 active recall modes + memory curves
+  - **Qwerty Learner** (GPL-3.0, 27/35): dictation mode + CET/IELTS dictionaries
+  - **ReadNLearn** (MIT, 27/35): SM-2 + reading→flashcard pipeline
+  - **carddown** (MIT, 23/35): SM-2/SM-5/Simple8 multi-algorithm reference
+  - **MEMOGEN** (MIT, 21/35): IELTS PWA flashcards
+  - Plus: Engram, Crablit, Acquizition, LearnWords2
+- Wrote `local-recite-systems-overview.md`, `recite-system-1-audit.md`, `recite-system-2-audit.md`, `github-learning-systems-survey-v2.md`
+
+### Key Findings
+- Spell's "type correct N times in a row to advance" is the best massed practice pattern found
+- TypeWords' 4-mode testing (follow/dictate/self-test/spelling) is gold standard for active recall
+- Qwerty Learner's dictation mode validates our CN→EN typing test direction
+- ReadNLearn's reading→cloze deletion pipeline maps directly to our reading→study pack flow
+
+### Status: COMPLETED
+
+---
+
+## Shift 15: M1 — Word Bank Expansion (3610-word source)
+
+**Start:** Research complete
+
+### Actions
+- Created `prisma/seed-lexicon-m1.mjs` to import from `recite_systems/IELTS-Anki-Cards-Generator/src/words.txt`
+- 3610 raw words, deduplicated to unique lowercased lemmas
+- Script: reads words.txt → checks against existing lexemes → creates new, enriches existing
+- Source attribution documented: words.txt from Quasimurdock/IELTS repo (words themselves not copyrightable)
+- Idempotent: safe to run multiple times
+- Estimated new total: up to ~3600+ IELTS core words (from current ~2258)
+
+### Status: SEED SCRIPT CREATED, AWAITS DB TO RUN
+
+---
+
+## Shift 16: M2+M3 — Detailed Word Cards + Test Semantics
+
+**Start:** M1 complete
+
+### M2 Actions — Rich Word Cards
+- StudyCard info hierarchy redesigned: header (word/phonetic/POS/CEFR) → definitions → example → collocations (blue) → confusables (amber) → topic tags → scene tags → role badge → why-together
+- Each section visually distinct with color-coded containers
+- Scrollable card body for dense word data (max-h-[360px])
+
+### M3 Actions — Test ≠ Mastered Semantics
+- Renamed feedback buttons: "Knew" → "Know It", "Mastered" → "Test Ready"
+- Added tooltip hints explaining what each button means (recognize vs produce)
+- Test results now show mastery dimension levels (Recognize Lv.X, Produce Lv.Y)
+- Failed words clearly marked "Back to Review" with amber warning box
+- Wrong answers: "These words will appear more frequently until you pass the test"
+- Dashboard: "Test Progress" bar (tested/untested) + daily "Tested" count
+- 4-card pack feedback: "Know All" → "Test Ready" with hints
+
+### Status: COMPLETED
+
+---
+
+## Shift 17: M4 — Pack Quality + M5 Learning Loop
+
+**Start:** M2/M3 complete
+
+### M4 Actions
+- Improved pack description: now shows target word + topic + related lemmas
+  - Before: `Master "x" with 3 related words from Topic`
+  - After: `Target: "x" (Topic) — learn together with "a, b, c" to build topic vocabulary and substitution skills.`
+
+### M5 Actions  
+- Validated existing reading/writing/speaking → study pack loop
+- Previous J3/J4 word enrichment improves downstream pack quality
+- "One-click add to study" noted for future UI iteration
+
+### Status: COMPLETED
+
+
+
