@@ -223,5 +223,36 @@
 - Prisma client regenerated with new `lastTestedAt` field
 - Migration needed: add `lastTestedAt` to UserWord table
 
-### Status: IN PROGRESS
+### Status: COMPLETED
+
+---
+
+## Shift 13: P0 — Database Consistency Fix
+
+**Start:** 2026-05-12 (user-reported API crash)
+
+### Root Cause
+The J2 shift added `lastTestedAt DateTime?` to `prisma/schema.prisma` and code in `AppService.getStats()` and `StudiesService` references it. However, the J2 commit only updated the schema file — it did NOT create a Prisma migration. Result: code references a column that doesn't exist in the local database.
+
+Error: `The column UserWord.lastTestedAt does not exist in the current database`
+
+### Actions
+- Created migration `20260512000000_add_last_tested_at/migration.sql`:
+  ```sql
+  ALTER TABLE "UserWord" ADD COLUMN "lastTestedAt" TIMESTAMP(3);
+  ```
+- Ran `prisma generate` (cleared .prisma cache first to resolve Windows EPERM)
+- Updated `03-runbook.md` with 4 options for applying the migration (migrate dev, migrate deploy, manual SQL, reset)
+- Updated migration history table in runbook
+- Typecheck still passes all 4 workspaces
+
+### Required User Action
+Run one of the fix options from the runbook to apply the migration. If Docker is available:
+```bash
+npm run db:up
+npm run prisma:migrate
+```
+Then restart API and verify `/api/stats` returns without error.
+
+### Status: MIGRATION CREATED, AWAITS DB TO APPLY
 

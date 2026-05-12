@@ -62,6 +62,60 @@ npm run prisma:migrate  # Run dev migrations
 npm run prisma:seed     # Seed mock owner user
 ```
 
+### Database Migration: Missing Column Fix
+
+**Problem:** After pulling commits that modify `prisma/schema.prisma`, the generated Prisma client may reference columns that don't yet exist in your local database. This produces errors like:
+
+```
+The column UserWord.lastTestedAt does not exist in the current database
+```
+
+**Root cause:** The schema was updated in a code commit, but your local database was created from an older migration and hasn't been upgraded.
+
+**Fix (choose one):**
+
+```bash
+# Option A — If Docker is running and you can use prisma migrate dev:
+npm run db:up
+npm run prisma:migrate
+npm run prisma:seed
+
+# Option B — If Docker is available but prisma migrate dev can't resolve drift:
+npm run db:up
+npx prisma migrate deploy
+npm run prisma:generate
+
+# Option C — Manual SQL (if you have psql / DB client access):
+# Connect to your database and run:
+#   ALTER TABLE "UserWord" ADD COLUMN "lastTestedAt" TIMESTAMP(3);
+# Then:
+npm run prisma:generate
+
+# Option D — Reset (destructive, only for dev):
+npm run db:down
+npm run db:up
+npm run prisma:migrate
+npm run prisma:seed
+```
+
+**After fix, verify:**
+```bash
+curl http://localhost:3001/api/stats
+# Should return JSON without errors
+```
+
+### Migration History
+
+| Migration | What it adds |
+|---|---|
+| `20260416000100` | Base words schema |
+| `20260507000100` | Lexeme enrichment data fields |
+| `20260507000200` | Reading/Writing/Speaking session models |
+| `20260511120849` | Lexicon baseline fields (rank, isCoreBookWord, etc.) |
+| `20260511134359` | Usage scene tags on Lexeme |
+| `20260511140434` | UserWord source tracking (sourceContext, masteryDimensions) |
+| `20260512000000` | **UserWord.lastTestedAt** — added for test phase tracking |
+
 ## Environment Variables
 
 See `.env.example` for all variables. Key ones:
