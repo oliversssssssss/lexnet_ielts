@@ -348,5 +348,142 @@ Then restart API and verify `/api/stats` returns without error.
 
 ### Status: COMPLETED
 
+---
 
+## Shift 18: N0 — Round-3 research + project-local skills
 
+**Start:** 2026-05-18
+
+### Actions
+- Audited Round 2 outputs (3610-word lexicon, 8-dim wordnet, J3/J4 rich cards).
+- Wrote `research/external-audits/github-learning-systems-survey-v3.md` covering
+  11 systems beyond v2: FSRS family (ts-fsrs is the clear N4 upgrade target),
+  Anki/AnkiDroid (note→cards semantics), Oxford 3000 (sapbmw, gokhanyavas),
+  Longman Communication 3000 (jnoodle), OVLT placement test (Apache-2.0,
+  high-value), Obsidian vocab plugins (meniam, nnshi-s), obra/knowledge-graph
+  (heavy borrows for N3 path-finding + community detection),
+  drewburchfield/obsidian-graph (pgvector future).
+- Updated `local-recite-systems-overview.md` with R3 source-code-derived findings
+  (worker counts, batch sizes, CEFR-per-sense scraping idea, accent catalog).
+- Created 4 project-local skills under `.claude/skills/`:
+  `lexicon-seed-pipeline`, `wordnet-edge-builder`, `study-loop-invariants`,
+  `enrich-worker`. These capture LexNet-specific patterns so future sessions
+  start informed.
+
+### Status: COMPLETED
+
+---
+
+## Shift 19: N1 — Lexicon acquisition & fusion engine
+
+**Start:** N0 complete
+
+### Actions
+- Wrote `prisma/lib/lexicon-importer.mjs`: a single canonical importer with
+  idempotent upsert, dedup, field-fill (only-if-null), JSON-array merging,
+  source attribution in `enrichmentData.sources[]`. Replaces the ad-hoc loops
+  in `seed-lexicon-l2/j3/m1`.
+- Added `prisma/sources/SOURCES.md` documenting every source's license gate
+  (lemmas always OK; definitions / examples need fresh DeepSeek generation).
+- Added `prisma/sources/oxford-3000-starter.json` — 190 high-value A-words with
+  CEFR + phonetic + chineseGloss + topicTags.
+- Wrote `prisma/seed-lexicon-n1.mjs` — first seed using the new importer, also
+  re-imports the IELTS-Anki word list as belt-and-suspenders source tagging.
+- Wrote `prisma/fix-lexicon-json-strings.mjs` — one-shot migration to repair
+  legacy `JSON.stringify(arr)` columns (topicTags / collocationsData / etc.)
+  so `WordNetService.jsonStrArr()` can see them again.
+
+### Key insight
+The L2/J3 seeds wrote arrays via `JSON.stringify`, but the read code in
+`apps/api/src/relations/word-net.service.ts:51` does `Array.isArray(val)` and
+returns `[]` for strings — so most existing `collocationsData` rows were
+effectively invisible to study-pack generation. The fix-script repairs this
+without re-running enrichment.
+
+### Status: COMPLETED
+
+---
+
+## Shift 20: N2 — Rich enrich pipeline + foldable cards
+
+**Start:** N1 complete
+
+### Actions
+
+**Prompt v2:**
+- Bumped `ENRICH_WORD_PROMPT_VERSION` to `enrich-word.v2`. Added 6 required
+  fields the v1 prompt didn't ask for: `phonetic` (IPA-wrapped),
+  `chineseGloss` (semicolon-separated senses), `englishDefinition` (≤25 words),
+  `cefrLevel` (A1–C2 enum), `topicTags` (1–3 strings), `usageScenes` (1–2 of
+  academic/formal/spoken/writing/technical/casual).
+- Extended `EnrichWordResult` type + `ENRICH_WORD_JSON_SCHEMA`.
+
+**Service + Controller:**
+- `AiService.enrichWord` parses the new fields with format validation
+  (CEFR regex, IPA slash normalisation, string-array trimming).
+- `AiController.enrichWord` previously wrote enrichment only to the
+  `enrichmentData` JSON blob. Now fans the response into structured Lexeme
+  columns: phonetic / chineseGloss / englishDefinition / cefrLevel /
+  exampleSentence + merges topicTags & usageSceneTags. Field-fill semantics:
+  only writes nulls, never curated values.
+
+**Batch worker:**
+- `prisma/enrich-lexicon-n2.mjs` — standalone Node script that walks core
+  Lexemes missing any of 5 scalar enrich-able fields and fills them via
+  direct DeepSeek API calls. Worker-pool concurrency=4, `--limit / --filter /
+  --dry-run` flags, idempotent diff-patch. Loads `.env` without dotenv.
+
+**Foldable cards:**
+- `apps/web/components/studies/study-pack-client.tsx` `StudyCard` redesigned:
+  header (lemma + phonetic + POS + CEFR + glosses) is always visible;
+  example, collocations, confusables, tags+context are each `<details open>`
+  blocks the learner can collapse. Chevron rotates via `group-open:` marker.
+
+### Status: COMPLETED
+
+---
+
+## Shift 21: N3 — Obsidian-style vocabulary graph
+
+**Start:** N2 complete
+
+### Actions
+
+**Backend:**
+- `WordNetService.searchLexemes(q, limit)`: lemma-prefix search returning
+  lemma + light metadata + outgoing+incoming neighbor count.
+- `WordNetService.getGraphStats()`: total nodes (all + core), total edges,
+  edges-per-dimension via `prisma.wordRelation.groupBy({ by: ['relationType']})`.
+- New routes: `GET /wordnet/search?q=&limit=`, `GET /wordnet/stats`. The
+  existing `GET /wordnet/lexeme/:id` already returns center + 8-dim neighbors,
+  so it's reused as the graph view endpoint.
+
+**Frontend:**
+- New page `apps/web/app/graph/page.tsx` + `components/graph/graph-client.tsx`.
+- Debounced lemma search (200ms), stats panel, big center card with one-click
+  "Generate study pack →" link to `/study?lexemeId=`.
+- 8 dimension filter chips with live edge counts; toggle to hide a dim.
+- 2-column grid of dimension panels, click any neighbor to recenter (no
+  reload). Dimension colour palette mirrors LangHelper/Obsidian conventions.
+- `Graph` link added to global nav.
+
+### Status: COMPLETED
+
+---
+
+## Shift 22: Docs sync + worklog
+
+**Start:** N3 complete
+
+### Actions
+- Updated `07-acceptance-grid.md` with N1–N3 rows.
+- Updated `06-longrun-shift-log.md` (this file) with shifts 18–22.
+- Updated `05-longrun-master-plan.md` with the N-track plan + status.
+- Updated `08-product-audit.md` with R3 observations.
+- Updated `README.md` and `CLAUDE.md` to reflect the new architecture.
+
+Typecheck: all 4 workspaces pass. Web build passes — `/graph` is a static route.
+
+### Status: COMPLETED
+
+---

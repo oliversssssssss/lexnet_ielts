@@ -112,3 +112,38 @@ L0 and L1 can overlap (docs being written while fixing bugs).
 8. All typechecks and builds pass
 9. All docs updated
 10. Commits saved (pushed if network allows)
+
+---
+
+## N-track addendum (2026-05-18)
+
+This round goes beyond the L/M tracks toward a **graph-driven** vocabulary system.
+See `06-longrun-shift-log.md` shifts 18–22.
+
+### Status snapshot
+
+| Phase | Goal | Status |
+|---|---|---|
+| N0 | Round-3 research + project-local skills | ✓ Done |
+| N1 | Unified lexicon acquisition & fusion engine | ✓ Done |
+| N2 | Word enrich pipeline → structured columns + foldable cards | ✓ Done |
+| N3 | Obsidian-style vocabulary graph page | ✓ Done |
+| N4 | Learning engine refactor (FSRS algorithm, MC quiz, etc.) | Planned |
+| N5 | 4-card pack continued optimisation | Planned |
+| N6 | LLM / search / plugin registry layer | Planned |
+| N7 | Reading / writing / speaking loop closure | Planned |
+| N8 | Full UX audit & polish | Planned |
+
+### What N4 looks like
+
+The single biggest win remaining is replacing the hand-rolled review interval
+table with `@open-spaced-repetition/ts-fsrs` (MIT, drop-in). Plus add a
+multiple-choice quiz variant (per N3-survey/obsidian-vocab-view) so the
+`recognize` mastery dimension has a fast path that doesn't require typing.
+
+### What N6 looks like
+
+A `LLMProviderRegistry` + `SearchProviderRegistry` abstraction so future
+features (TTS, OCR, web-augmented enrichment, alternate LLMs) plug in via
+config rather than code changes. The current `LlmProviderService` is already
+provider-agnostic for OpenAI-compatible endpoints; this just generalises it.

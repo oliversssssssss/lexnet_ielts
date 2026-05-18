@@ -1,6 +1,39 @@
 # 08 — Product Audit
 
-**Last updated:** 2026-05-11
+**Last updated:** 2026-05-18 (N1–N3 round)
+
+---
+
+## Round 3 deltas — what changed since the last audit
+
+### Wins this round
+- **Lexicon import is now one canonical path** (`prisma/lib/lexicon-importer.mjs`)
+  instead of N copy-pasted seed loops. New sources can land in a few hours.
+- **Enrich now writes structured columns**, not just the JSON blob. Phonetic,
+  chineseGloss, englishDefinition, cefrLevel, exampleSentence all populate from
+  the same DeepSeek call — so study cards immediately get richer the moment a
+  word is enriched.
+- **Foldable study cards** — sections collapse on demand; the noisy "everything
+  shown at once" complaint from the previous audit is addressed.
+- **Graph page** — the Obsidian-style view the user explicitly asked for is now
+  reachable from the nav. Click search → see 8-dimension neighbors → click any
+  to recenter → one-click study.
+- **Source attribution** baked into every Lexeme via `enrichmentData.sources[]`,
+  so we can answer "where did this word come from" months later.
+
+### What's still rough (carry-over to N4–N8)
+- **Review intervals are still hand-rolled.** `ts-fsrs` is the right upgrade.
+- **The graph view is list-based, not visual.** A real force-directed layout is
+  N6+ work (need a library; cytoscape.js or react-force-graph are candidates).
+- **Multiple choice quiz mode is missing.** All testing is typed CN→EN; that's
+  good for `produce` but slow for `recognize`. MC variant unlocks faster
+  recognition tests (per N3 survey, nnshi-s/obsidian-vocabulary-view).
+- **Placement test is missing.** ovlt provides a model — 20 words adaptive,
+  estimates CEFR band, sets study defaults.
+- **Legacy JSON-string columns** in older lexemes are still
+  `JSON.stringify`'d. Fix script exists but awaits a DB run.
+
+---
 
 Four-perspective audit of the current LexNet IELTS product.
 
