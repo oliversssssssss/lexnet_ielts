@@ -59,6 +59,11 @@ export class AiService {
       throw new Error('LLM enrichment response missing required field: lemma');
     }
 
+    const phonetic = typeof result.phonetic === 'string' ? result.phonetic.trim() : '';
+    const normalizedPhonetic = phonetic
+      ? (phonetic.startsWith('/') ? phonetic : `/${phonetic.replace(/^\/+|\/+$/g, '')}/`)
+      : '';
+
     return {
       lemma: result.lemma as string,
       summary: (result.summary as string) ?? '',
@@ -72,7 +77,23 @@ export class AiService {
       synonyms: Array.isArray(result.synonyms) ? (result.synonyms as string[]) : [],
       confusables: Array.isArray(result.confusables) ? (result.confusables as string[]) : [],
       wordFormation: (result.wordFormation as string) ?? '',
-      exampleSentence: (result.exampleSentence as string) ?? ''
+      exampleSentence: (result.exampleSentence as string) ?? '',
+      phonetic: normalizedPhonetic || undefined,
+      chineseGloss: typeof result.chineseGloss === 'string' && result.chineseGloss.trim()
+        ? result.chineseGloss.trim()
+        : undefined,
+      englishDefinition: typeof result.englishDefinition === 'string' && result.englishDefinition.trim()
+        ? result.englishDefinition.trim()
+        : undefined,
+      cefrLevel: typeof result.cefrLevel === 'string' && /^[ABC][12]$/i.test(result.cefrLevel.trim())
+        ? result.cefrLevel.trim().toUpperCase()
+        : undefined,
+      topicTags: Array.isArray(result.topicTags)
+        ? (result.topicTags as unknown[]).map((t) => String(t).trim()).filter(Boolean)
+        : undefined,
+      usageScenes: Array.isArray(result.usageScenes)
+        ? (result.usageScenes as unknown[]).map((t) => String(t).trim()).filter(Boolean)
+        : undefined
     } as EnrichWordResult;
   }
 

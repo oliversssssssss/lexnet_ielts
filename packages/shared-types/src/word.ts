@@ -142,6 +142,13 @@ export type EnrichWordResult = {
   confusables: string[];
   wordFormation: string;
   exampleSentence: string;
+  // N2 — additional structured fields the prompt now returns
+  phonetic?: string;
+  chineseGloss?: string;
+  englishDefinition?: string;
+  cefrLevel?: string;
+  topicTags?: string[];
+  usageScenes?: string[];
 };
 
 export type EnrichWordApiResponse = {

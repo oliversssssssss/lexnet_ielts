@@ -287,8 +287,15 @@ function StudyCard({ word, isFlipped, onFlip }: {
           <p className="mt-4 text-xs text-[var(--muted)]">Tap to reveal</p>
         </>
       ) : (
-        <div className="space-y-1.5 max-h-[360px] overflow-y-auto w-full text-left px-1">
-          {/* Header: word + phonetic + POS */}
+        // N2 — collapsible card. Always-visible header (lemma + gloss + def);
+        // secondary blocks (example, collocations, confusables, topics, scenes)
+        // are <details> elements opened by default but foldable so power users
+        // can collapse what they already know.
+        <div
+          className="space-y-1.5 max-h-[360px] overflow-y-auto w-full text-left px-1"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Always-visible: word + phonetic + POS + CEFR + glosses */}
           <div className="text-center">
             <p className="text-xl font-serif font-semibold text-ink">{word.lemma}</p>
             {word.phonetic && <p className="text-xs text-[var(--muted)]">{word.phonetic}</p>}
@@ -302,7 +309,6 @@ function StudyCard({ word, isFlipped, onFlip }: {
             </div>
           </div>
 
-          {/* Chinese + English definition */}
           {word.chineseGloss && (
             <p className="text-lg font-medium text-[var(--accent)] text-center">{word.chineseGloss}</p>
           )}
@@ -310,60 +316,68 @@ function StudyCard({ word, isFlipped, onFlip }: {
             <p className="text-xs text-[var(--muted)] text-center italic">{word.englishDefinition}</p>
           )}
 
-          {/* Example sentence */}
+          {/* Foldable: Example sentence */}
           {word.exampleSentence && (
-            <div className="rounded-xl bg-slate-50 px-3 py-2 mt-1">
-              <p className="text-xs text-[var(--muted)] uppercase tracking-wider">Example</p>
-              <p className="text-xs italic text-ink mt-0.5">&ldquo;{word.exampleSentence}&rdquo;</p>
-            </div>
+            <details open className="rounded-xl bg-slate-50 px-3 py-1.5 group">
+              <summary className="text-xs text-[var(--muted)] uppercase tracking-wider cursor-pointer list-none flex items-center justify-between">
+                <span>Example</span>
+                <span className="text-[10px] opacity-60 group-open:rotate-180 transition-transform">▾</span>
+              </summary>
+              <p className="text-xs italic text-ink mt-1">&ldquo;{word.exampleSentence}&rdquo;</p>
+            </details>
           )}
 
-          {/* Collocations */}
+          {/* Foldable: Collocations */}
           {word.collocations && word.collocations.length > 0 && (
-            <div className="rounded-xl bg-blue-50/50 px-3 py-2">
-              <p className="text-xs text-blue-600 uppercase tracking-wider">Collocations</p>
+            <details open className="rounded-xl bg-blue-50/50 px-3 py-1.5 group">
+              <summary className="text-xs text-blue-600 uppercase tracking-wider cursor-pointer list-none flex items-center justify-between">
+                <span>Collocations</span>
+                <span className="text-[10px] opacity-60 group-open:rotate-180 transition-transform">▾</span>
+              </summary>
               <div className="flex flex-wrap gap-1 mt-1">
-                {word.collocations.slice(0, 4).map((c, i) => (
+                {word.collocations.slice(0, 6).map((c, i) => (
                   <span key={i} className="rounded-full bg-white/70 px-2 py-0.5 text-xs text-ink">{c}</span>
                 ))}
               </div>
-            </div>
+            </details>
           )}
 
-          {/* Confusables */}
+          {/* Foldable: Confusables */}
           {word.confusables && word.confusables.length > 0 && (
-            <div className="rounded-xl bg-amber-50/50 px-3 py-2">
-              <p className="text-xs text-amber-600 uppercase tracking-wider">Watch Out For</p>
+            <details open className="rounded-xl bg-amber-50/50 px-3 py-1.5 group">
+              <summary className="text-xs text-amber-600 uppercase tracking-wider cursor-pointer list-none flex items-center justify-between">
+                <span>Watch Out For</span>
+                <span className="text-[10px] opacity-60 group-open:rotate-180 transition-transform">▾</span>
+              </summary>
               <div className="flex flex-wrap gap-1 mt-1">
-                {word.confusables.slice(0, 4).map((c, i) => (
+                {word.confusables.slice(0, 6).map((c, i) => (
                   <span key={i} className="rounded-full bg-white/70 px-2 py-0.5 text-xs text-ink">{c}</span>
                 ))}
               </div>
-            </div>
+            </details>
           )}
 
-          {/* Topic tags */}
-          {word.topicTags && word.topicTags.length > 0 && (
-            <div className="flex flex-wrap gap-1 justify-center mt-1">
-              {word.topicTags.map((t, i) => (
-                <span key={i} className="rounded-full bg-[var(--accent)]/10 px-2 py-0.5 text-xs text-[var(--accent)]">{t}</span>
-              ))}
-            </div>
+          {/* Foldable: Topic + Scene tags grouped */}
+          {((word.topicTags && word.topicTags.length > 0) ||
+            (word.usageSceneTags && word.usageSceneTags.length > 0)) && (
+            <details className="rounded-xl bg-slate-50/60 px-3 py-1.5 group">
+              <summary className="text-xs text-[var(--muted)] uppercase tracking-wider cursor-pointer list-none flex items-center justify-between">
+                <span>Tags &amp; Context</span>
+                <span className="text-[10px] opacity-60 group-open:rotate-180 transition-transform">▾</span>
+              </summary>
+              <div className="flex flex-wrap gap-1 mt-1 justify-center">
+                {word.topicTags?.map((t, i) => (
+                  <span key={`t-${i}`} className="rounded-full bg-[var(--accent)]/10 px-2 py-0.5 text-xs text-[var(--accent)]">{t}</span>
+                ))}
+                {word.usageSceneTags?.map((s, i) => (
+                  <span key={`s-${i}`} className="rounded-full bg-purple-50 px-2 py-0.5 text-xs text-purple-600">{s}</span>
+                ))}
+              </div>
+            </details>
           )}
 
-          {/* Usage scene tags */}
-          {word.usageSceneTags && word.usageSceneTags.length > 0 && (
-            <div className="flex flex-wrap gap-1 justify-center">
-              {word.usageSceneTags.map((s, i) => (
-                <span key={i} className="rounded-full bg-purple-50 px-2 py-0.5 text-xs text-purple-600">{s}</span>
-              ))}
-            </div>
-          )}
-
-          {/* Why this word together */}
+          {/* Why-together + role badge (always visible, brief) */}
           <p className="text-xs text-[var(--muted)] italic text-center mt-1">{word.whyTogether}</p>
-
-          {/* Role badge */}
           <div className="text-center">
             <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs ${word.role === 'target' ? 'bg-[var(--accent)]/10 text-[var(--accent)]' : 'bg-slate-100 text-[var(--muted)]'}`}>
               {word.roleLabel}

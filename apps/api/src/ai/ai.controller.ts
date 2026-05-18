@@ -41,9 +41,59 @@ export class AiController {
       notes: body.notes
     });
 
+    // N2 — fan enrichment into structured Lexeme columns (only fill nulls,
+    // never overwrite curated values). The enrichmentData JSON blob still
+    // holds the full response for debugging / future extension.
+    const structuredPatch: Prisma.LexemeUpdateInput = {
+      enrichmentData: enrichment as Prisma.InputJsonValue
+    };
+    if (!lexeme.phonetic && enrichment.phonetic) {
+      structuredPatch.phonetic = enrichment.phonetic;
+    }
+    if (!lexeme.chineseGloss && enrichment.chineseGloss) {
+      structuredPatch.chineseGloss = enrichment.chineseGloss;
+    }
+    if (!lexeme.englishDefinition && enrichment.englishDefinition) {
+      structuredPatch.englishDefinition = enrichment.englishDefinition;
+    }
+    if (!lexeme.cefrLevel && enrichment.cefrLevel) {
+      structuredPatch.cefrLevel = enrichment.cefrLevel;
+    }
+    if (!lexeme.exampleSentence && enrichment.exampleSentence) {
+      structuredPatch.exampleSentence = enrichment.exampleSentence;
+    }
+    if (enrichment.topicTags && enrichment.topicTags.length > 0) {
+      const existing = Array.isArray(lexeme.topicTags) ? (lexeme.topicTags as string[]) : [];
+      const merged = Array.from(new Set([...existing, ...enrichment.topicTags]));
+      if (merged.length !== existing.length) {
+        structuredPatch.topicTags = merged as Prisma.InputJsonValue;
+      }
+    }
+    if (enrichment.usageScenes && enrichment.usageScenes.length > 0) {
+      const existing = Array.isArray(lexeme.usageSceneTags) ? (lexeme.usageSceneTags as string[]) : [];
+      const merged = Array.from(new Set([...existing, ...enrichment.usageScenes]));
+      if (merged.length !== existing.length) {
+        structuredPatch.usageSceneTags = merged as Prisma.InputJsonValue;
+      }
+    }
+    if (enrichment.collocations && enrichment.collocations.length > 0) {
+      const existing = Array.isArray(lexeme.collocationsData) ? (lexeme.collocationsData as unknown[]) : [];
+      if (existing.length === 0) {
+        structuredPatch.collocationsData = enrichment.collocations
+          .map((c) => ({ phrase: c })) as Prisma.InputJsonValue;
+      }
+    }
+    if (enrichment.confusables && enrichment.confusables.length > 0) {
+      const existing = Array.isArray(lexeme.confusablesData) ? (lexeme.confusablesData as unknown[]) : [];
+      if (existing.length === 0) {
+        structuredPatch.confusablesData = enrichment.confusables
+          .map((c) => ({ lemma: c })) as Prisma.InputJsonValue;
+      }
+    }
+
     await this.prisma.lexeme.update({
       where: { id: lexeme.id },
-      data: { enrichmentData: enrichment as Prisma.InputJsonValue }
+      data: structuredPatch
     });
 
     const userWord = await this.prisma.userWord.findUnique({
