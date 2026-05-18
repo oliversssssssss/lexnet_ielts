@@ -339,6 +339,79 @@ export class WordNetService {
     return lexemes.map((l) => l.id);
   }
 
+  // ─── N3: Graph entry & overview endpoints ──────────────────────────────
+
+  /**
+   * Lemma-prefix search for the graph entry box. Returns lemma + light metadata
+   * for picking a starting node.
+   */
+  async searchLexemes(query: string, limit = 20): Promise<Array<{
+    id: string;
+    lemma: string;
+    chineseGloss: string | null;
+    partOfSpeech: string | null;
+    cefrLevel: string | null;
+    sourceBookType: string | null;
+    neighborCount: number;
+  }>> {
+    const q = (query || '').trim().toLowerCase();
+    if (!q) return [];
+    const safeLimit = Math.min(Math.max(limit, 1), 50);
+
+    const rows = await this.prisma.lexeme.findMany({
+      where: {
+        OR: [
+          { normalizedLemma: { startsWith: q } },
+          { lemma: { contains: q, mode: 'insensitive' } },
+        ],
+      },
+      take: safeLimit,
+      orderBy: [{ isCoreBookWord: 'desc' }, { rank: 'asc' }, { lemma: 'asc' }],
+      select: {
+        id: true, lemma: true, chineseGloss: true, partOfSpeech: true,
+        cefrLevel: true, sourceBookType: true,
+        _count: { select: { outgoingRelations: true, incomingRelations: true } },
+      },
+    });
+
+    return rows.map((r) => ({
+      id: r.id,
+      lemma: r.lemma,
+      chineseGloss: r.chineseGloss,
+      partOfSpeech: r.partOfSpeech,
+      cefrLevel: r.cefrLevel,
+      sourceBookType: r.sourceBookType,
+      neighborCount: r._count.outgoingRelations + r._count.incomingRelations,
+    }));
+  }
+
+  /**
+   * Aggregate graph stats — total nodes, total edges, edges per dimension.
+   * Used by the graph overview panel.
+   */
+  async getGraphStats(): Promise<{
+    totalNodes: number;
+    coreNodes: number;
+    totalEdges: number;
+    edgesPerDimension: Record<string, number>;
+  }> {
+    const [totalNodes, coreNodes, totalEdges, perDim] = await Promise.all([
+      this.prisma.lexeme.count(),
+      this.prisma.lexeme.count({ where: { isCoreBookWord: true } }),
+      this.prisma.wordRelation.count(),
+      this.prisma.wordRelation.groupBy({
+        by: ['relationType'],
+        _count: { _all: true },
+      }),
+    ]);
+    const edgesPerDimension: Record<string, number> = {};
+    for (const dim of Object.keys(WORD_NET_DIMENSIONS)) edgesPerDimension[dim] = 0;
+    for (const row of perDim) {
+      edgesPerDimension[row.relationType] = row._count._all;
+    }
+    return { totalNodes, coreNodes, totalEdges, edgesPerDimension };
+  }
+
   // ─── Build Relations from Existing Data ────────────────────────────────
 
   async buildWordNetRelations(): Promise<{ created: number; skipped: number }> {

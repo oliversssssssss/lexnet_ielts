@@ -5,6 +5,7 @@ const navigation = [
   { href: '/', label: 'Dashboard' },
   { href: '/study', label: 'Study' },
   { href: '/review', label: 'Review' },
+  { href: '/graph', label: 'Graph' },
   { href: '/words', label: 'Words' },
   { href: '/readings', label: 'Readings' },
   { href: '/writings', label: 'Writings' },

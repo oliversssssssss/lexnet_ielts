@@ -26,4 +26,15 @@ export class WordNetController {
   buildRelations() {
     return this.wordNetService.buildWordNetRelations();
   }
+
+  // N3 — Graph entry & overview
+  @Get('search')
+  search(@Query('q') q: string, @Query('limit') limit?: string) {
+    return this.wordNetService.searchLexemes(q || '', limit ? parseInt(limit, 10) : 20);
+  }
+
+  @Get('stats')
+  graphStats() {
+    return this.wordNetService.getGraphStats();
+  }
 }
